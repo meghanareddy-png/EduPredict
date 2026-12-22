@@ -1,0 +1,1458 @@
+{
+  "students": [
+    {
+      "id": 1,
+      "code": "STU1001",
+      "name": "Sai Teja",
+      "email": "sai.teja@student.edu",
+      "class": "Class CSE-3A",
+      "dept": "Computer Science & Engineering",
+      "dept_code": "CSE",
+      "sem": "Semester 5",
+      "att_pct": 88.0,
+      "att_sessions": 66,
+      "tot_sessions": 75,
+      "att_months": [
+        "Oct 2026",
+        "Nov 2026"
+      ],
+      "att_month_pcts": [
+        0.0,
+        91.7
+      ],
+      "avg_internal": 92.7,
+      "practical": 96.0,
+      "asg_pct": 100.0,
+      "asg_done": 3,
+      "asg_tot": 3,
+      "pred": 93.17,
+      "pred_low": 88.4,
+      "pred_high": 97.9,
+      "cat": "Distinction",
+      "risk": "Low",
+      "indicator": "Excellent Standing",
+      "model_version": "v2.0-scikit-ensemble",
+      "demo_notice": "Development/Demo Mode: Trained on a synthetic dataset of 1000 simulated student records (not real institutional data). Replace data/student_performance_dataset.csv with verified institutional records before production decisions.",
+      "subjects": [
+        {
+          "subject_id": 2,
+          "code": "CS502",
+          "name": "Database Management Systems",
+          "avg_pct": 89.0,
+          "latest_pct": 90.0,
+          "previous_pct": 88.0,
+          "delta": 2.0,
+          "trend": "steady",
+          "exam_count": 2
+        },
+        {
+          "subject_id": 1,
+          "code": "CS501",
+          "name": "Design & Analysis of Algorithms",
+          "avg_pct": 94.0,
+          "latest_pct": 96.0,
+          "previous_pct": 92.0,
+          "delta": 4.0,
+          "trend": "steady",
+          "exam_count": 2
+        },
+        {
+          "subject_id": 3,
+          "code": "CS503",
+          "name": "Machine Learning & AI",
+          "avg_pct": 95.0,
+          "latest_pct": 96.0,
+          "previous_pct": 94.0,
+          "delta": 2.0,
+          "trend": "steady",
+          "exam_count": 2
+        }
+      ],
+      "trend_labels": [
+        "CS501 (Nov 14)",
+        "CS501 (Nov 14)",
+        "CS502 (Nov 14)",
+        "CS502 (Nov 14)",
+        "CS503 (Nov 14)",
+        "CS503 (Nov 14)"
+      ],
+      "trend_scores": [
+        92.0,
+        96.0,
+        88.0,
+        90.0,
+        94.0,
+        96.0
+      ],
+      "insights": [
+        {
+          "title": "Strong Performance in Machine Learning & AI",
+          "message": "You are averaging 95.0% in Machine Learning & AI across 2 recorded assessment(s). This is currently your strongest academic indicator.",
+          "severity": "success",
+          "category": "Strength",
+          "evidence": "95.0% average"
+        },
+        {
+          "title": "Consistent Classroom Attendance",
+          "message": "Your attendance stands at 88.0% (66/75 sessions), meeting the 75% institutional requirement.",
+          "severity": "success",
+          "category": "Attendance",
+          "evidence": "88.0% attendance"
+        },
+        {
+          "title": "All Posted Assignments Submitted",
+          "message": "You have completed all 3 coursework assignments posted for Class CSE-3A.",
+          "severity": "success",
+          "category": "Assignments",
+          "evidence": "100% completion"
+        },
+        {
+          "title": "Projected Final Score: 93.17% (Low Risk)",
+          "message": "Based on your recorded metrics (internal avg 92.7%, attendance 88.0%, assignments 100.0%), the Random Forest model projects 93.17% (typical ensemble range: 88.4%\u201397.9%). Note: current model is trained on a development demo dataset.",
+          "severity": "success",
+          "category": "ML Forecast",
+          "evidence": "Distinction \u2022 Range 88.4\u201397.9%"
+        }
+      ],
+      "factors": [
+        {
+          "feature": "internal_examination_marks",
+          "label": "Internal Exam Marks",
+          "value": 92.7,
+          "benchmark": 73.8,
+          "unit": "%",
+          "difference": 18.9,
+          "importance_pct": 79.7,
+          "impact_score": 139.92,
+          "direction": "positive",
+          "status_label": "Positive Driver"
+        },
+        {
+          "feature": "previous_semester_marks",
+          "label": "Previous Semester Marks",
+          "value": 92.7,
+          "benchmark": 72.0,
+          "unit": "%",
+          "difference": 20.7,
+          "importance_pct": 9.2,
+          "impact_score": 14.1,
+          "direction": "positive",
+          "status_label": "Positive Driver"
+        },
+        {
+          "feature": "practical_examination_marks",
+          "label": "Practical Exam Marks",
+          "value": 96.0,
+          "benchmark": 71.2,
+          "unit": "%",
+          "difference": 24.8,
+          "importance_pct": 3.4,
+          "impact_score": 8.55,
+          "direction": "positive",
+          "status_label": "Positive Driver"
+        },
+        {
+          "feature": "assignment_completion_pct",
+          "label": "Assignment Completion",
+          "value": 100.0,
+          "benchmark": 65.1,
+          "unit": "%",
+          "difference": 34.9,
+          "importance_pct": 2.5,
+          "impact_score": 8.05,
+          "direction": "positive",
+          "status_label": "Positive Driver"
+        },
+        {
+          "feature": "attendance_percentage",
+          "label": "Attendance Rate",
+          "value": 88.0,
+          "benchmark": 78.2,
+          "unit": "%",
+          "difference": 9.8,
+          "importance_pct": 3.2,
+          "impact_score": 2.94,
+          "direction": "positive",
+          "status_label": "Positive Driver"
+        }
+      ],
+      "recs": [
+        "Dedicate at least 1.5 to 2 additional focused study hours daily in quiet study intervals.",
+        "Maintain your consistent study routine and explore advanced technical electives."
+      ],
+      "risk_probs": {
+        "High": 0.0,
+        "Low": 100.0,
+        "Medium": 0.0
+      },
+      "weak_areas": "Balanced performance across academic indicators",
+      "strengths": [
+        "Database Management Systems",
+        "Design & Analysis of Algorithms",
+        "Machine Learning & AI"
+      ],
+      "weak_subjects": [],
+      "marks": [
+        {
+          "code": "CS501",
+          "name": "Design & Analysis of Algorithms",
+          "exam": "Internal 1",
+          "obt": 46.0,
+          "max": 50.0,
+          "date": "Nov 14, 2026",
+          "remarks": ""
+        },
+        {
+          "code": "CS501",
+          "name": "Design & Analysis of Algorithms",
+          "exam": "Internal 2",
+          "obt": 48.0,
+          "max": 50.0,
+          "date": "Nov 14, 2026",
+          "remarks": ""
+        },
+        {
+          "code": "CS502",
+          "name": "Database Management Systems",
+          "exam": "Internal 1",
+          "obt": 44.0,
+          "max": 50.0,
+          "date": "Nov 14, 2026",
+          "remarks": ""
+        },
+        {
+          "code": "CS502",
+          "name": "Database Management Systems",
+          "exam": "Internal 2",
+          "obt": 45.0,
+          "max": 50.0,
+          "date": "Nov 14, 2026",
+          "remarks": ""
+        },
+        {
+          "code": "CS503",
+          "name": "Machine Learning & AI",
+          "exam": "Internal 1",
+          "obt": 47.0,
+          "max": 50.0,
+          "date": "Nov 14, 2026",
+          "remarks": ""
+        },
+        {
+          "code": "CS503",
+          "name": "Machine Learning & AI",
+          "exam": "Practical",
+          "obt": 48.0,
+          "max": 50.0,
+          "date": "Nov 14, 2026",
+          "remarks": ""
+        }
+      ],
+      "activities": [
+        {
+          "type": "Technical Event",
+          "title": "National Hackathon 2026 - 1st Place",
+          "level": "Winner",
+          "date": "Nov 2026",
+          "desc": "Built decentralized AI data pipeline; awarded \u20b950,000 cash prize."
+        },
+        {
+          "type": "Certification",
+          "title": "AWS Certified Cloud Practitioner",
+          "level": "Certified",
+          "date": "Oct 2026",
+          "desc": "Scored 920/1000 in official AWS Cloud Practitioner examination."
+        }
+      ],
+      "feedback": [
+        {
+          "faculty": "Vidya Devi",
+          "cat": "Academic Excellence",
+          "text": "Sai Teja continues to demonstrate top-tier performance. His problem-solving rigor is exemplary.",
+          "date": "Nov 24"
+        }
+      ],
+      "assignments": [
+        {
+          "id": 3,
+          "code": "CS503",
+          "subj": "Machine Learning & AI",
+          "title": "Linear & Logistic Regression Pipeline",
+          "due": "Nov 22, 2026",
+          "max": 100.0,
+          "sub": {
+            "done": true,
+            "marks": 96.0,
+            "fb": "Outstanding model evaluation graphs."
+          }
+        },
+        {
+          "id": 1,
+          "code": "CS501",
+          "subj": "Design & Analysis of Algorithms",
+          "title": "Dynamic Programming: Knapsack & Matrix Chain",
+          "due": "Nov 29, 2026",
+          "max": 100.0,
+          "sub": {
+            "done": true,
+            "marks": 95.0,
+            "fb": "Exceptional algorithmic complexity proof."
+          }
+        },
+        {
+          "id": 2,
+          "code": "CS502",
+          "subj": "Database Management Systems",
+          "title": "Relational Schema Normalization & BCNF",
+          "due": "Dec 02, 2026",
+          "max": 100.0,
+          "sub": {
+            "done": true,
+            "marks": 92.0,
+            "fb": "Very thorough BCNF synthesis."
+          }
+        }
+      ],
+      "hist": [
+        {
+          "date": "Nov 24",
+          "full_date": "Nov 24, 2026 16:03",
+          "pred": 90.5,
+          "actual": 92.7,
+          "cat": "Distinction",
+          "risk": "Low",
+          "model": "v1.0-rf-regressor"
+        },
+        {
+          "date": "Dec 22",
+          "full_date": "Dec 22, 2026 15:12",
+          "pred": 93.2,
+          "actual": 92.7,
+          "cat": "Distinction",
+          "risk": "Low",
+          "model": "v2.0-scikit-ensemble"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "code": "STU1002",
+      "name": "Priya Singh",
+      "email": "priya.singh@student.edu",
+      "class": "Class CSE-3A",
+      "dept": "Computer Science & Engineering",
+      "dept_code": "CSE",
+      "sem": "Semester 5",
+      "att_pct": 72.0,
+      "att_sessions": 54,
+      "tot_sessions": 75,
+      "att_months": [
+        "Oct 2026",
+        "Nov 2026"
+      ],
+      "att_month_pcts": [
+        0.0,
+        75.0
+      ],
+      "avg_internal": 69.0,
+      "practical": 76.0,
+      "asg_pct": 66.7,
+      "asg_done": 2,
+      "asg_tot": 3,
+      "pred": 73.98,
+      "pred_low": 69.0,
+      "pred_high": 78.9,
+      "cat": "First Class",
+      "risk": "Low",
+      "indicator": "Needs Attention",
+      "model_version": "v2.0-scikit-ensemble",
+      "demo_notice": "Development/Demo Mode: Trained on a synthetic dataset of 1000 simulated student records (not real institutional data). Replace data/student_performance_dataset.csv with verified institutional records before production decisions.",
+      "subjects": [
+        {
+          "subject_id": 1,
+          "code": "CS501",
+          "name": "Design & Analysis of Algorithms",
+          "avg_pct": 67.0,
+          "latest_pct": 66.0,
+          "previous_pct": 68.0,
+          "delta": -2.0,
+          "trend": "steady",
+          "exam_count": 2
+        },
+        {
+          "subject_id": 3,
+          "code": "CS503",
+          "name": "Machine Learning & AI",
+          "avg_pct": 69.0,
+          "latest_pct": 76.0,
+          "previous_pct": 62.0,
+          "delta": 14.0,
+          "trend": "improving",
+          "exam_count": 2
+        },
+        {
+          "subject_id": 2,
+          "code": "CS502",
+          "name": "Database Management Systems",
+          "avg_pct": 71.0,
+          "latest_pct": 70.0,
+          "previous_pct": 72.0,
+          "delta": -2.0,
+          "trend": "steady",
+          "exam_count": 2
+        }
+      ],
+      "trend_labels": [
+        "CS501 (Nov 14)",
+        "CS501 (Nov 14)",
+        "CS502 (Nov 14)",
+        "CS502 (Nov 14)",
+        "CS503 (Nov 14)",
+        "CS503 (Nov 14)"
+      ],
+      "trend_scores": [
+        68.0,
+        66.0,
+        72.0,
+        70.0,
+        62.0,
+        76.0
+      ],
+      "insights": [
+        {
+          "title": "Positive Momentum in Machine Learning & AI",
+          "message": "Your score in Machine Learning & AI improved by +14.0 percentage points (62.0% \u2192 76.0%). Keep applying the same study approach.",
+          "severity": "success",
+          "category": "Strength",
+          "evidence": "+14.0 pts"
+        },
+        {
+          "title": "Attendance Below 75% Institutional Threshold",
+          "message": "You have attended 54 of 75 recorded sessions (72.0%). Your attendance is affecting your academic risk rating. Attending approximately 9 consecutive sessions without absence is needed to recover above 75%.",
+          "severity": "danger",
+          "category": "Attendance",
+          "evidence": "54/75 sessions (72.0%)"
+        },
+        {
+          "title": "1 Pending Assignment(s) Remaining",
+          "message": "You have completed 2 of 3 assigned coursework tasks (66.7%). Completing pending tasks on time protects your coursework marks and reduces academic risk.",
+          "severity": "warning",
+          "category": "Assignments",
+          "evidence": "2/3 submitted"
+        },
+        {
+          "title": "Projected Final Score: 73.98% (Low Risk)",
+          "message": "Based on your recorded metrics (internal avg 69.0%, attendance 72.0%, assignments 66.7%), the Random Forest model projects 73.98% (typical ensemble range: 69.0%\u201378.9%). Note: current model is trained on a development demo dataset.",
+          "severity": "success",
+          "category": "ML Forecast",
+          "evidence": "First Class \u2022 Range 69.0\u201378.9%"
+        }
+      ],
+      "factors": [
+        {
+          "feature": "internal_examination_marks",
+          "label": "Internal Exam Marks",
+          "value": 69.0,
+          "benchmark": 73.8,
+          "unit": "%",
+          "difference": -4.8,
+          "importance_pct": 79.7,
+          "impact_score": -35.81,
+          "direction": "negative",
+          "status_label": "Dragging Score Down"
+        },
+        {
+          "feature": "previous_semester_marks",
+          "label": "Previous Semester Marks",
+          "value": 69.0,
+          "benchmark": 72.0,
+          "unit": "%",
+          "difference": -3.0,
+          "importance_pct": 9.2,
+          "impact_score": -2.05,
+          "direction": "negative",
+          "status_label": "Dragging Score Down"
+        },
+        {
+          "feature": "attendance_percentage",
+          "label": "Attendance Rate",
+          "value": 72.0,
+          "benchmark": 78.2,
+          "unit": "%",
+          "difference": -6.2,
+          "importance_pct": 3.2,
+          "impact_score": -1.85,
+          "direction": "negative",
+          "status_label": "Dragging Score Down"
+        },
+        {
+          "feature": "practical_examination_marks",
+          "label": "Practical Exam Marks",
+          "value": 76.0,
+          "benchmark": 71.2,
+          "unit": "%",
+          "difference": 4.8,
+          "importance_pct": 3.4,
+          "impact_score": 1.67,
+          "direction": "positive",
+          "status_label": "Positive Driver"
+        },
+        {
+          "feature": "study_hours_per_day",
+          "label": "Daily Study Hours",
+          "value": 2.5,
+          "benchmark": 3.9,
+          "unit": " hrs",
+          "difference": -1.4,
+          "importance_pct": 1.1,
+          "impact_score": -1.49,
+          "direction": "negative",
+          "status_label": "Dragging Score Down"
+        }
+      ],
+      "recs": [
+        "Prioritize attending all remaining lecture hours to eliminate attendance shortage.",
+        "Complete and submit upcoming assignments before deadlines to recover coursework marks.",
+        "Dedicate at least 1.5 to 2 additional focused study hours daily in quiet study intervals.",
+        "Maintain your consistent study routine and explore advanced technical electives."
+      ],
+      "risk_probs": {
+        "High": 0.0,
+        "Low": 71.9,
+        "Medium": 28.0
+      },
+      "weak_areas": "Low Attendance (72.0% < 75% requirement); Lagging Assignment Completion (66.7%)",
+      "strengths": [
+        "Machine Learning & AI"
+      ],
+      "weak_subjects": [],
+      "marks": [
+        {
+          "code": "CS501",
+          "name": "Design & Analysis of Algorithms",
+          "exam": "Internal 1",
+          "obt": 34.0,
+          "max": 50.0,
+          "date": "Nov 14, 2026",
+          "remarks": ""
+        },
+        {
+          "code": "CS501",
+          "name": "Design & Analysis of Algorithms",
+          "exam": "Internal 2",
+          "obt": 33.0,
+          "max": 50.0,
+          "date": "Nov 14, 2026",
+          "remarks": ""
+        },
+        {
+          "code": "CS502",
+          "name": "Database Management Systems",
+          "exam": "Internal 1",
+          "obt": 36.0,
+          "max": 50.0,
+          "date": "Nov 14, 2026",
+          "remarks": ""
+        },
+        {
+          "code": "CS502",
+          "name": "Database Management Systems",
+          "exam": "Internal 2",
+          "obt": 35.0,
+          "max": 50.0,
+          "date": "Nov 14, 2026",
+          "remarks": ""
+        },
+        {
+          "code": "CS503",
+          "name": "Machine Learning & AI",
+          "exam": "Internal 1",
+          "obt": 31.0,
+          "max": 50.0,
+          "date": "Nov 14, 2026",
+          "remarks": ""
+        },
+        {
+          "code": "CS503",
+          "name": "Machine Learning & AI",
+          "exam": "Practical",
+          "obt": 38.0,
+          "max": 50.0,
+          "date": "Nov 14, 2026",
+          "remarks": ""
+        }
+      ],
+      "activities": [
+        {
+          "type": "Workshop",
+          "title": "Hands-on Cloud Computing with Docker",
+          "level": "Completed",
+          "date": "Nov 2026",
+          "desc": "Completed 16-hour intensive containerization workshop."
+        }
+      ],
+      "feedback": [
+        {
+          "faculty": "Vidya Devi",
+          "cat": "Improvement Needed",
+          "text": "Priya has high potential but misses classes occasionally. With regular attendance, her marks will jump significantly.",
+          "date": "Nov 24"
+        }
+      ],
+      "assignments": [
+        {
+          "id": 3,
+          "code": "CS503",
+          "subj": "Machine Learning & AI",
+          "title": "Linear & Logistic Regression Pipeline",
+          "due": "Nov 22, 2026",
+          "max": 100.0,
+          "sub": {
+            "done": true,
+            "marks": 70.0,
+            "fb": "Ensure hyperparameter tuning is documented."
+          }
+        },
+        {
+          "id": 1,
+          "code": "CS501",
+          "subj": "Design & Analysis of Algorithms",
+          "title": "Dynamic Programming: Knapsack & Matrix Chain",
+          "due": "Nov 29, 2026",
+          "max": 100.0,
+          "sub": {
+            "done": true,
+            "marks": 74.0,
+            "fb": "Good effort, review Matrix Chain multiplication boundary cases."
+          }
+        },
+        {
+          "id": 2,
+          "code": "CS502",
+          "subj": "Database Management Systems",
+          "title": "Relational Schema Normalization & BCNF",
+          "due": "Dec 02, 2026",
+          "max": 100.0,
+          "sub": null
+        }
+      ],
+      "hist": [
+        {
+          "date": "Nov 24",
+          "full_date": "Nov 24, 2026 16:03",
+          "pred": 72.0,
+          "actual": 69.0,
+          "cat": "Second Class",
+          "risk": "Medium",
+          "model": "v1.0-rf-regressor"
+        },
+        {
+          "date": "Dec 22",
+          "full_date": "Dec 22, 2026 15:12",
+          "pred": 74.0,
+          "actual": 69.0,
+          "cat": "First Class",
+          "risk": "Low",
+          "model": "v2.0-scikit-ensemble"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "code": "STU1003",
+      "name": "Rohan Verma",
+      "email": "rohan.verma@student.edu",
+      "class": "Class CSE-3A",
+      "dept": "Computer Science & Engineering",
+      "dept_code": "CSE",
+      "sem": "Semester 5",
+      "att_pct": 52.0,
+      "att_sessions": 39,
+      "tot_sessions": 75,
+      "att_months": [
+        "Oct 2026",
+        "Nov 2026"
+      ],
+      "att_month_pcts": [
+        100.0,
+        50.0
+      ],
+      "avg_internal": 48.3,
+      "practical": 56.0,
+      "asg_pct": 33.3,
+      "asg_done": 1,
+      "asg_tot": 3,
+      "pred": 52.86,
+      "pred_low": 48.2,
+      "pred_high": 57.5,
+      "cat": "Remedial",
+      "risk": "High",
+      "indicator": "Critical Support Needed",
+      "model_version": "v2.0-scikit-ensemble",
+      "demo_notice": "Development/Demo Mode: Trained on a synthetic dataset of 1000 simulated student records (not real institutional data). Replace data/student_performance_dataset.csv with verified institutional records before production decisions.",
+      "subjects": [
+        {
+          "subject_id": 1,
+          "code": "CS501",
+          "name": "Design & Analysis of Algorithms",
+          "avg_pct": 46.0,
+          "latest_pct": 44.0,
+          "previous_pct": 48.0,
+          "delta": -4.0,
+          "trend": "steady",
+          "exam_count": 2
+        },
+        {
+          "subject_id": 3,
+          "code": "CS503",
+          "name": "Machine Learning & AI",
+          "avg_pct": 48.0,
+          "latest_pct": 56.0,
+          "previous_pct": 40.0,
+          "delta": 16.0,
+          "trend": "improving",
+          "exam_count": 2
+        },
+        {
+          "subject_id": 2,
+          "code": "CS502",
+          "name": "Database Management Systems",
+          "avg_pct": 51.0,
+          "latest_pct": 50.0,
+          "previous_pct": 52.0,
+          "delta": -2.0,
+          "trend": "steady",
+          "exam_count": 2
+        }
+      ],
+      "trend_labels": [
+        "CS501 (Nov 14)",
+        "CS501 (Nov 14)",
+        "CS502 (Nov 14)",
+        "CS502 (Nov 14)",
+        "CS503 (Nov 14)",
+        "CS503 (Nov 14)"
+      ],
+      "trend_scores": [
+        48.0,
+        44.0,
+        52.0,
+        50.0,
+        40.0,
+        56.0
+      ],
+      "insights": [
+        {
+          "title": "Priority Focus Subjects Identified",
+          "message": "Based on recorded exam marks, your lowest-scoring subject(s) are Design & Analysis of Algorithms (46.0%), Machine Learning & AI (48.0%), Database Management Systems (51.0%). Allocating extra weekly study blocks here will yield the fastest overall improvement.",
+          "severity": "warning",
+          "category": "Weak Areas",
+          "evidence": "Avg below 65% in 3 subject(s)"
+        },
+        {
+          "title": "Positive Momentum in Machine Learning & AI",
+          "message": "Your score in Machine Learning & AI improved by +16.0 percentage points (40.0% \u2192 56.0%). Keep applying the same study approach.",
+          "severity": "success",
+          "category": "Strength",
+          "evidence": "+16.0 pts"
+        },
+        {
+          "title": "Attendance Below 75% Institutional Threshold",
+          "message": "You have attended 39 of 75 recorded sessions (52.0%). Your attendance is affecting your academic risk rating. Attending approximately 69 consecutive sessions without absence is needed to recover above 75%.",
+          "severity": "danger",
+          "category": "Attendance",
+          "evidence": "39/75 sessions (52.0%)"
+        },
+        {
+          "title": "2 Pending Assignment(s) Remaining",
+          "message": "You have completed 1 of 3 assigned coursework tasks (33.3%). Completing pending tasks on time protects your coursework marks and reduces academic risk.",
+          "severity": "danger",
+          "category": "Assignments",
+          "evidence": "1/3 submitted"
+        },
+        {
+          "title": "Projected Final Score: 52.86% (High Risk)",
+          "message": "Based on your recorded metrics (internal avg 48.3%, attendance 52.0%, assignments 33.3%), the Random Forest model projects 52.86% (typical ensemble range: 48.2%\u201357.5%). Note: current model is trained on a development demo dataset.",
+          "severity": "danger",
+          "category": "ML Forecast",
+          "evidence": "Remedial \u2022 Range 48.2\u201357.5%"
+        }
+      ],
+      "factors": [
+        {
+          "feature": "internal_examination_marks",
+          "label": "Internal Exam Marks",
+          "value": 48.3,
+          "benchmark": 73.8,
+          "unit": "%",
+          "difference": -25.5,
+          "importance_pct": 79.7,
+          "impact_score": -189.3,
+          "direction": "negative",
+          "status_label": "Dragging Score Down"
+        },
+        {
+          "feature": "previous_semester_marks",
+          "label": "Previous Semester Marks",
+          "value": 48.3,
+          "benchmark": 72.0,
+          "unit": "%",
+          "difference": -23.7,
+          "importance_pct": 9.2,
+          "impact_score": -16.15,
+          "direction": "negative",
+          "status_label": "Dragging Score Down"
+        },
+        {
+          "feature": "attendance_percentage",
+          "label": "Attendance Rate",
+          "value": 52.0,
+          "benchmark": 78.2,
+          "unit": "%",
+          "difference": -26.2,
+          "importance_pct": 3.2,
+          "impact_score": -7.84,
+          "direction": "negative",
+          "status_label": "Dragging Score Down"
+        },
+        {
+          "feature": "assignment_completion_pct",
+          "label": "Assignment Completion",
+          "value": 33.3,
+          "benchmark": 65.1,
+          "unit": "%",
+          "difference": -31.8,
+          "importance_pct": 2.5,
+          "impact_score": -7.34,
+          "direction": "negative",
+          "status_label": "Dragging Score Down"
+        },
+        {
+          "feature": "practical_examination_marks",
+          "label": "Practical Exam Marks",
+          "value": 56.0,
+          "benchmark": 71.2,
+          "unit": "%",
+          "difference": -15.2,
+          "importance_pct": 3.4,
+          "impact_score": -5.22,
+          "direction": "negative",
+          "status_label": "Dragging Score Down"
+        }
+      ],
+      "recs": [
+        "Prioritize attending all remaining lecture hours to eliminate attendance shortage.",
+        "Review core textbook problem sets and attend faculty office hours for difficult concepts.",
+        "Complete and submit upcoming assignments before deadlines to recover coursework marks.",
+        "Practice lab exercises regularly and review practical viva fundamentals before evaluations.",
+        "Dedicate at least 1.5 to 2 additional focused study hours daily in quiet study intervals.",
+        "Schedule an urgent 1-on-1 mentorship session with your class faculty advisor."
+      ],
+      "risk_probs": {
+        "High": 89.3,
+        "Low": 0.0,
+        "Medium": 10.7
+      },
+      "weak_areas": "Low Attendance (52.0% < 75% requirement); Sub-optimal Internal Marks (48.3%); Lagging Assignment Completion (33.3%); Practical Lab Score (56.0%)",
+      "strengths": [
+        "Machine Learning & AI"
+      ],
+      "weak_subjects": [
+        "Design & Analysis of Algorithms",
+        "Machine Learning & AI",
+        "Database Management Systems"
+      ],
+      "marks": [
+        {
+          "code": "CS501",
+          "name": "Design & Analysis of Algorithms",
+          "exam": "Internal 1",
+          "obt": 24.0,
+          "max": 50.0,
+          "date": "Nov 14, 2026",
+          "remarks": ""
+        },
+        {
+          "code": "CS501",
+          "name": "Design & Analysis of Algorithms",
+          "exam": "Internal 2",
+          "obt": 22.0,
+          "max": 50.0,
+          "date": "Nov 14, 2026",
+          "remarks": ""
+        },
+        {
+          "code": "CS502",
+          "name": "Database Management Systems",
+          "exam": "Internal 1",
+          "obt": 26.0,
+          "max": 50.0,
+          "date": "Nov 14, 2026",
+          "remarks": ""
+        },
+        {
+          "code": "CS502",
+          "name": "Database Management Systems",
+          "exam": "Internal 2",
+          "obt": 25.0,
+          "max": 50.0,
+          "date": "Nov 14, 2026",
+          "remarks": ""
+        },
+        {
+          "code": "CS503",
+          "name": "Machine Learning & AI",
+          "exam": "Internal 1",
+          "obt": 20.0,
+          "max": 50.0,
+          "date": "Nov 14, 2026",
+          "remarks": ""
+        },
+        {
+          "code": "CS503",
+          "name": "Machine Learning & AI",
+          "exam": "Practical",
+          "obt": 28.0,
+          "max": 50.0,
+          "date": "Nov 14, 2026",
+          "remarks": ""
+        }
+      ],
+      "activities": [
+        {
+          "type": "Sports",
+          "title": "Inter-College Football Tournament",
+          "level": "Runner Up",
+          "date": "Oct 2026",
+          "desc": "Represented university as center forward in zonal tournament."
+        }
+      ],
+      "feedback": [
+        {
+          "faculty": "Vidya Devi",
+          "cat": "Critical Intervention",
+          "text": "Rohan needs immediate remedial support in Algorithms and DBMS. Please attend office hours this week.",
+          "date": "Nov 24"
+        }
+      ],
+      "assignments": [
+        {
+          "id": 3,
+          "code": "CS503",
+          "subj": "Machine Learning & AI",
+          "title": "Linear & Logistic Regression Pipeline",
+          "due": "Nov 22, 2026",
+          "max": 100.0,
+          "sub": null
+        },
+        {
+          "id": 1,
+          "code": "CS501",
+          "subj": "Design & Analysis of Algorithms",
+          "title": "Dynamic Programming: Knapsack & Matrix Chain",
+          "due": "Nov 29, 2026",
+          "max": 100.0,
+          "sub": {
+            "done": true,
+            "marks": 45.0,
+            "fb": "Missing memoization implementation."
+          }
+        },
+        {
+          "id": 2,
+          "code": "CS502",
+          "subj": "Database Management Systems",
+          "title": "Relational Schema Normalization & BCNF",
+          "due": "Dec 02, 2026",
+          "max": 100.0,
+          "sub": null
+        }
+      ],
+      "hist": [
+        {
+          "date": "Nov 24",
+          "full_date": "Nov 24, 2026 16:03",
+          "pred": 54.5,
+          "actual": 48.3,
+          "cat": "Remedial",
+          "risk": "High",
+          "model": "v1.0-rf-regressor"
+        },
+        {
+          "date": "Dec 22",
+          "full_date": "Dec 22, 2026 15:12",
+          "pred": 52.9,
+          "actual": 48.3,
+          "cat": "Remedial",
+          "risk": "High",
+          "model": "v2.0-scikit-ensemble"
+        }
+      ]
+    }
+  ],
+  "admin": {
+    "overall": {
+      "avg_predicted": 73.3,
+      "avg_attendance": 70.7,
+      "avg_internal": 70.0,
+      "risk_counts": {
+        "Low": 2,
+        "Medium": 0,
+        "High": 1
+      }
+    },
+    "depts": [
+      {
+        "id": 1,
+        "code": "CSE",
+        "name": "Computer Science & Engineering",
+        "student_count": 3,
+        "faculty_count": 1,
+        "avg_attendance": 70.7,
+        "avg_internal": 70.0,
+        "avg_predicted": 73.3,
+        "at_risk_count": 1
+      },
+      {
+        "id": 2,
+        "code": "ECE",
+        "name": "Electronics & Communication Engineering",
+        "student_count": 0,
+        "faculty_count": 0,
+        "avg_attendance": 0.0,
+        "avg_internal": 0.0,
+        "avg_predicted": 0.0,
+        "at_risk_count": 0
+      },
+      {
+        "id": 3,
+        "code": "MECH",
+        "name": "Mechanical Engineering",
+        "student_count": 0,
+        "faculty_count": 0,
+        "avg_attendance": 0.0,
+        "avg_internal": 0.0,
+        "avg_predicted": 0.0,
+        "at_risk_count": 0
+      }
+    ],
+    "subjects": [
+      {
+        "code": "CS501",
+        "name": "Design & Analysis of Algorithms",
+        "dept": "CSE"
+      },
+      {
+        "code": "CS502",
+        "name": "Database Management Systems",
+        "dept": "CSE"
+      },
+      {
+        "code": "CS503",
+        "name": "Machine Learning & AI",
+        "dept": "CSE"
+      },
+      {
+        "code": "CS504",
+        "name": "Computer Networks",
+        "dept": "CSE"
+      },
+      {
+        "code": "CS505",
+        "name": "Web Development Lab",
+        "dept": "CSE"
+      }
+    ],
+    "faculty_assigns": [
+      {
+        "faculty": "Vidya Devi",
+        "code": "CS501",
+        "class": "Class CSE-3A"
+      },
+      {
+        "faculty": "Vidya Devi",
+        "code": "CS502",
+        "class": "Class CSE-3A"
+      },
+      {
+        "faculty": "Vidya Devi",
+        "code": "CS503",
+        "class": "Class CSE-3A"
+      }
+    ],
+    "parent_links": [
+      {
+        "parent": "Venkatesh",
+        "student": "Sai Teja",
+        "rel": "Father"
+      },
+      {
+        "parent": "Sunita Singh",
+        "student": "Priya Singh",
+        "rel": "Mother"
+      }
+    ],
+    "logs": [
+      {
+        "id": 16,
+        "username": "parent_patel",
+        "user_role": "parent",
+        "action": "DEMO_LOGIN",
+        "details": "Entered demo parent view (parent_patel)",
+        "created_at": "Dec 22, 2026 15:32"
+      },
+      {
+        "id": 15,
+        "username": "faculty_sharma",
+        "user_role": "faculty",
+        "action": "DEMO_LOGIN",
+        "details": "Entered demo faculty view (faculty_sharma)",
+        "created_at": "Dec 22, 2026 15:32"
+      },
+      {
+        "id": 14,
+        "username": "student_aarav",
+        "user_role": "student",
+        "action": "DEMO_LOGIN",
+        "details": "Entered demo student view (student_aarav)",
+        "created_at": "Dec 22, 2026 15:32"
+      },
+      {
+        "id": 13,
+        "username": "faculty_sharma",
+        "user_role": "faculty",
+        "action": "DEMO_LOGIN",
+        "details": "Entered demo faculty view (faculty_sharma)",
+        "created_at": "Dec 22, 2026 15:32"
+      },
+      {
+        "id": 12,
+        "username": "admin",
+        "user_role": "admin",
+        "action": "DEMO_LOGIN",
+        "details": "Entered demo admin view (admin)",
+        "created_at": "Dec 22, 2026 15:32"
+      },
+      {
+        "id": 11,
+        "username": "student_aarav",
+        "user_role": "student",
+        "action": "DEMO_LOGIN",
+        "details": "Entered demo student view (student_aarav)",
+        "created_at": "Dec 22, 2026 15:32"
+      },
+      {
+        "id": 10,
+        "username": "student_aarav",
+        "user_role": "student",
+        "action": "DEMO_LOGIN",
+        "details": "Entered demo student view (student_aarav)",
+        "created_at": "Dec 22, 2026 15:14"
+      },
+      {
+        "id": 9,
+        "username": "admin",
+        "user_role": "admin",
+        "action": "DEMO_LOGIN",
+        "details": "Entered demo admin view (admin)",
+        "created_at": "Dec 22, 2026 15:14"
+      },
+      {
+        "id": 8,
+        "username": "parent_patel",
+        "user_role": "parent",
+        "action": "DEMO_LOGIN",
+        "details": "Entered demo parent view (parent_patel)",
+        "created_at": "Dec 22, 2026 15:14"
+      },
+      {
+        "id": 7,
+        "username": "faculty_sharma",
+        "user_role": "faculty",
+        "action": "DEMO_LOGIN",
+        "details": "Entered demo faculty view (faculty_sharma)",
+        "created_at": "Dec 22, 2026 15:14"
+      },
+      {
+        "id": 6,
+        "username": "student_aarav",
+        "user_role": "student",
+        "action": "DEMO_LOGIN",
+        "details": "Entered demo student view (student_aarav)",
+        "created_at": "Dec 22, 2026 15:13"
+      },
+      {
+        "id": 5,
+        "username": "admin",
+        "user_role": "admin",
+        "action": "DEMO_LOGIN",
+        "details": "Entered demo admin view (admin)",
+        "created_at": "Dec 22, 2026 15:13"
+      },
+      {
+        "id": 4,
+        "username": "parent_patel",
+        "user_role": "parent",
+        "action": "DEMO_LOGIN",
+        "details": "Entered demo parent view (parent_patel)",
+        "created_at": "Dec 22, 2026 15:12"
+      },
+      {
+        "id": 3,
+        "username": "faculty_sharma",
+        "user_role": "faculty",
+        "action": "DEMO_LOGIN",
+        "details": "Entered demo faculty view (faculty_sharma)",
+        "created_at": "Dec 22, 2026 15:12"
+      },
+      {
+        "id": 2,
+        "username": "student_aarav",
+        "user_role": "student",
+        "action": "DEMO_LOGIN",
+        "details": "Entered demo student view (student_aarav)",
+        "created_at": "Dec 22, 2026 15:12"
+      },
+      {
+        "id": 1,
+        "username": "admin",
+        "user_role": "admin",
+        "action": "DEMO_LOGIN",
+        "details": "Entered demo admin view (admin)",
+        "created_at": "Dec 22, 2026 15:12"
+      }
+    ],
+    "ml": {
+      "version": "v2.0-scikit-ensemble",
+      "notice": "Development/Demo Mode: Trained on a synthetic dataset of 1000 simulated student records (not real institutional data). Replace data/student_performance_dataset.csv with verified institutional records before production decisions.",
+      "r2": 0.9099,
+      "mae": 2.39,
+      "rmse": 3.09,
+      "risk_acc": 87.5,
+      "risk_f1": 0.8676,
+      "cat_acc": 75.5,
+      "cat_f1": 0.7483
+    },
+    "users": [
+      {
+        "id": 1,
+        "name": "Srinivas Reddy",
+        "username": "admin",
+        "email": "srinivas.reddy@edupredict.edu",
+        "role": "admin",
+        "active": true
+      },
+      {
+        "id": 2,
+        "name": "Vidya Devi",
+        "username": "faculty_sharma",
+        "email": "vidya.devi@edupredict.edu",
+        "role": "faculty",
+        "active": true
+      },
+      {
+        "id": 3,
+        "name": "Sai Teja",
+        "username": "student_aarav",
+        "email": "sai.teja@student.edu",
+        "role": "student",
+        "active": true
+      },
+      {
+        "id": 4,
+        "name": "Priya Singh",
+        "username": "student_priya",
+        "email": "priya.singh@student.edu",
+        "role": "student",
+        "active": true
+      },
+      {
+        "id": 5,
+        "name": "Rohan Verma",
+        "username": "student_rohan",
+        "email": "rohan.verma@student.edu",
+        "role": "student",
+        "active": true
+      },
+      {
+        "id": 6,
+        "name": "Venkatesh",
+        "username": "parent_patel",
+        "email": "venkatesh@family.org",
+        "role": "parent",
+        "active": true
+      },
+      {
+        "id": 7,
+        "name": "Sunita Singh",
+        "username": "parent_singh",
+        "email": "sunita.singh@family.org",
+        "role": "parent",
+        "active": true
+      }
+    ],
+    "counts": {
+      "users": 7,
+      "students": 3,
+      "faculty": 1,
+      "parents": 2,
+      "depts": 3,
+      "subjects": 5,
+      "tables": {
+        "Users": 7,
+        "Students": 3,
+        "Marks": 18,
+        "Attendance": 225,
+        "Assignments": 3,
+        "Predictions": 6,
+        "Study Tasks": 0,
+        "Activity Logs": 16
+      },
+      "engine": "SQLITE"
+    },
+    "asgs": [
+      {
+        "code": "CS501",
+        "subj": "Design & Analysis of Algorithms",
+        "title": "Dynamic Programming: Knapsack & Matrix Chain",
+        "class": "Class CSE-3A",
+        "due": "Nov 29, 2026",
+        "max": 100.0,
+        "subs": 3
+      },
+      {
+        "code": "CS502",
+        "subj": "Database Management Systems",
+        "title": "Relational Schema Normalization & BCNF",
+        "class": "Class CSE-3A",
+        "due": "Dec 02, 2026",
+        "max": 100.0,
+        "subs": 1
+      },
+      {
+        "code": "CS503",
+        "subj": "Machine Learning & AI",
+        "title": "Linear & Logistic Regression Pipeline",
+        "class": "Class CSE-3A",
+        "due": "Nov 22, 2026",
+        "max": 100.0,
+        "subs": 2
+      }
+    ],
+    "alerts": [
+      {
+        "id": 1,
+        "student_id": 3,
+        "student_name": "Rohan Verma",
+        "student_code": "STU1003",
+        "department": "CSE",
+        "previous_risk": "High",
+        "risk_level": "High",
+        "predicted_percentage": 52.86,
+        "performance_category": "Remedial",
+        "reasons": "Low Attendance (52.0% < 75% requirement); Sub-optimal Internal Marks (48.3%); Lagging Assignment Completion (33.3%); Practical Lab Score (56.0%)",
+        "weak_subjects": "Design & Analysis of Algorithms (46.0%), Machine Learning & AI (48.0%), Database Management Systems (51.0%)",
+        "recommendations": "Prioritize attending all remaining lecture hours to eliminate attendance shortage. | Review core textbook problem sets and attend faculty office hours for difficult concepts. | Complete and submit upcoming assignments before deadlines to recover coursework marks. | Practice lab exercises regularly and review practical viva fundamentals before evaluations. | Dedicate at least 1.5 to 2 additional focused study hours daily in quiet study intervals. | Schedule an urgent 1-on-1 mentorship session with your class faculty advisor.",
+        "model_version": "v2.0-scikit-ensemble",
+        "recipients_count": 3,
+        "created_at": "Dec 22, 2026 15:28"
+      }
+    ],
+    "interventions": []
+  },
+  "notifications": {
+    "student": [
+      {
+        "id": 2,
+        "title": "New Assignment Uploaded",
+        "message": "Assignment 2 for DBMS (Normalization & BCNF) is due in 8 days.",
+        "type": "Assignment",
+        "recipient_role": null,
+        "student_id": null,
+        "student_name": null,
+        "student_code": null,
+        "risk_level": null,
+        "reasons": null,
+        "recommendations": null,
+        "is_risk_alert": false,
+        "is_read": true,
+        "created_at": "Nov 24, 2026 16:03",
+        "short_time": "Nov 24, 16:03"
+      },
+      {
+        "id": 1,
+        "title": "High Performance Recognition",
+        "message": "Congratulations! Your predicted trajectory puts you in the Distinction tier (&gt; 90%). Keep up the great work!",
+        "type": "Marks",
+        "recipient_role": null,
+        "student_id": null,
+        "student_name": null,
+        "student_code": null,
+        "risk_level": null,
+        "reasons": null,
+        "recommendations": null,
+        "is_risk_alert": false,
+        "is_read": true,
+        "created_at": "Nov 24, 2026 16:03",
+        "short_time": "Nov 24, 16:03"
+      }
+    ],
+    "parent": [
+      {
+        "id": 5,
+        "title": "Student Progress Update",
+        "message": "Sai Teja has achieved a 92% attendance rate and is on track for Distinction honors.",
+        "type": "General",
+        "recipient_role": null,
+        "student_id": null,
+        "student_name": null,
+        "student_code": null,
+        "risk_level": null,
+        "reasons": null,
+        "recommendations": null,
+        "is_risk_alert": false,
+        "is_read": false,
+        "created_at": "Nov 24, 2026 16:03",
+        "short_time": "Nov 24, 16:03"
+      }
+    ],
+    "faculty": [
+      {
+        "id": 8,
+        "title": "Academic Risk Alert",
+        "message": "Rohan Verma (STU1003, Class CSE-3A) has been identified as an academically at-risk student (High Risk) with a projected score of 52.86% (attendance: 52.0%, internal avg: 48.3%). Weak subjects: Design & Analysis of Algorithms (46.0%), Machine Learning & AI (48.0%), Database Management Systems (51.0%). Please review details and log an intervention note.",
+        "type": "Risk",
+        "recipient_role": "faculty",
+        "student_id": 3,
+        "student_name": "Rohan Verma",
+        "student_code": "STU1003",
+        "risk_level": "High",
+        "reasons": "Low Attendance (52.0% < 75% requirement); Sub-optimal Internal Marks (48.3%); Lagging Assignment Completion (33.3%); Practical Lab Score (56.0%)",
+        "recommendations": "Prioritize attending all remaining lecture hours to eliminate attendance shortage. | Review core textbook problem sets and attend faculty office hours for difficult concepts. | Complete and submit upcoming assignments before deadlines to recover coursework marks. | Practice lab exercises regularly and review practical viva fundamentals before evaluations. | Dedicate at least 1.5 to 2 additional focused study hours daily in quiet study intervals. | Schedule an urgent 1-on-1 mentorship session with your class faculty advisor.",
+        "is_risk_alert": true,
+        "is_read": false,
+        "created_at": "Dec 22, 2026 15:28",
+        "short_time": "Dec 22, 15:28"
+      }
+    ],
+    "admin": [
+      {
+        "id": 9,
+        "title": "Academic Risk Alert",
+        "message": "Rohan Verma (STU1003, CSE / Class CSE-3A) has been identified as an academically at-risk student (High Risk) based on the latest ML assessment (projected score: 52.86%). Track faculty intervention and follow-up status.",
+        "type": "Risk",
+        "recipient_role": "admin",
+        "student_id": 3,
+        "student_name": "Rohan Verma",
+        "student_code": "STU1003",
+        "risk_level": "High",
+        "reasons": "Low Attendance (52.0% < 75% requirement); Sub-optimal Internal Marks (48.3%); Lagging Assignment Completion (33.3%); Practical Lab Score (56.0%)",
+        "recommendations": "Prioritize attending all remaining lecture hours to eliminate attendance shortage. | Review core textbook problem sets and attend faculty office hours for difficult concepts. | Complete and submit upcoming assignments before deadlines to recover coursework marks. | Practice lab exercises regularly and review practical viva fundamentals before evaluations. | Dedicate at least 1.5 to 2 additional focused study hours daily in quiet study intervals. | Schedule an urgent 1-on-1 mentorship session with your class faculty advisor.",
+        "is_risk_alert": true,
+        "is_read": false,
+        "created_at": "Dec 22, 2026 15:28",
+        "short_time": "Dec 22, 15:28"
+      }
+    ]
+  }
+}
