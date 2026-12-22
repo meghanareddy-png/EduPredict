@@ -1,0 +1,5 @@
+IN POWERSHELL FRON WINDOWS MENU:
+
+cd C:\Users\megha\OneDrive\Desktop\projects\EduPredict
+
+python database/view_data.py
