@@ -1,0 +1,3 @@
+"""
+EduPredict Shared Services Package
+"""

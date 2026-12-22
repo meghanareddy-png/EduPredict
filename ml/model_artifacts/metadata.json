@@ -1,6 +1,12 @@
 {
-  "version": "v1.0-scikit-ensemble",
-  "trained_date": "2026-11-24 21:08:36",
+  "version": "v2.0-scikit-ensemble",
+  "trained_date": "2026-12-22 19:10:55",
+  "demo_mode": true,
+  "dataset_type": "synthetic_development_demo",
+  "dataset_notice": "Development/Demo Mode: Trained on a synthetic dataset of 1000 simulated student records (not real institutional data). Replace data/student_performance_dataset.csv with verified institutional records before production decisions.",
+  "sample_count": 1000,
+  "train_size": 800,
+  "test_size": 200,
   "features": [
     "previous_semester_marks",
     "attendance_percentage",
@@ -10,31 +16,84 @@
     "classroom_participation",
     "study_hours_per_day"
   ],
+  "feature_labels": {
+    "previous_semester_marks": "Previous Semester Marks (%)",
+    "attendance_percentage": "Attendance Percentage (%)",
+    "internal_examination_marks": "Internal Examination Marks (%)",
+    "assignment_completion_pct": "Assignment Completion (%)",
+    "practical_examination_marks": "Practical Exam Marks (%)",
+    "classroom_participation": "Classroom Participation (1-10)",
+    "study_hours_per_day": "Daily Study Hours"
+  },
   "feature_importances": {
-    "previous_semester_marks": 0.0994,
-    "attendance_percentage": 0.0265,
-    "internal_examination_marks": 0.799,
-    "assignment_completion_pct": 0.0209,
-    "practical_examination_marks": 0.0327,
-    "classroom_participation": 0.0089,
-    "study_hours_per_day": 0.0127
+    "previous_semester_marks": 0.0915,
+    "attendance_percentage": 0.0316,
+    "internal_examination_marks": 0.7971,
+    "assignment_completion_pct": 0.0249,
+    "practical_examination_marks": 0.0338,
+    "classroom_participation": 0.0098,
+    "study_hours_per_day": 0.0114
+  },
+  "feature_benchmarks": {
+    "previous_semester_marks": 72.01,
+    "attendance_percentage": 78.17,
+    "internal_examination_marks": 73.83,
+    "assignment_completion_pct": 65.1,
+    "practical_examination_marks": 71.16,
+    "classroom_participation": 6.8,
+    "study_hours_per_day": 3.86
+  },
+  "feature_stds": {
+    "previous_semester_marks": 13.43,
+    "attendance_percentage": 10.55,
+    "internal_examination_marks": 10.75,
+    "assignment_completion_pct": 10.79,
+    "practical_examination_marks": 9.82,
+    "classroom_participation": 1.5,
+    "study_hours_per_day": 1.04
   },
   "metrics": {
     "regression": {
       "algorithm": "Random Forest Regressor (120 trees)",
-      "r2_score": 0.9145,
-      "mae": 2.49,
+      "r2_score": 0.9099,
+      "mae": 2.39,
       "rmse": 3.09
     },
     "performance_classification": {
-      "algorithm": "Decision Tree Classifier",
-      "accuracy": 0.79,
-      "f1_score": 0.7886
+      "algorithm": "Decision Tree Classifier (max_depth=6)",
+      "accuracy": 0.755,
+      "precision": 0.7671,
+      "recall": 0.755,
+      "f1_score": 0.7483
     },
     "risk_classification": {
-      "algorithm": "Multinomial Logistic Regression",
-      "accuracy": 0.93,
-      "f1_score": 0.9223
+      "algorithm": "Multinomial Logistic Regression (Scaled)",
+      "accuracy": 0.875,
+      "precision": 0.8667,
+      "recall": 0.875,
+      "f1_score": 0.8676,
+      "labels": [
+        "High",
+        "Low",
+        "Medium"
+      ],
+      "confusion_matrix": [
+        [
+          1,
+          0,
+          4
+        ],
+        [
+          0,
+          130,
+          5
+        ],
+        [
+          1,
+          15,
+          44
+        ]
+      ]
     }
   }
 }

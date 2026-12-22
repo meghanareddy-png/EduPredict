@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications & Risk Alerts - EduPredict{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <aside class="dashboard-sidebar">
+        <div class="sidebar-user-block">
+            <div class="user-avatar-circle">{{ current_user.full_name[:2].upper() if current_user else 'U' }}</div>
+            <div style="overflow: hidden;">
+                <div style="font-weight: 700; font-size: 0.92rem; color: var(--main-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ current_user.full_name }}</div>
+                <div style="font-size: 0.74rem; color: var(--primary-purple); font-weight: 600;">{{ current_user.role|upper }}</div>
+            </div>
+        </div>
+
+        <ul class="sidebar-nav">
+            {% if current_user.role == 'student' %}
+                <li><a href="{{ url_for('student.dashboard') }}" class="sidebar-link">← Back to Dashboard</a></li>
+            {% elif current_user.role == 'faculty' %}
+                <li><a href="{{ url_for('faculty.dashboard') }}" class="sidebar-link">← Back to Dashboard</a></li>
+            {% elif current_user.role == 'parent' %}
+                <li><a href="{{ url_for('parent.dashboard') }}" class="sidebar-link">← Back to Dashboard</a></li>
+            {% elif current_user.role == 'admin' %}
+                <li><a href="{{ url_for('admin.dashboard') }}" class="sidebar-link">← Back to Dashboard</a></li>
+            {% endif %}
+            <li><a href="{{ url_for('notifications.center', filter='all') }}" class="sidebar-link {% if filter_mode == 'all' and risk_filter == 'all' %}active{% endif %}">All Notifications</a></li>
+            <li><a href="{{ url_for('notifications.center', filter='unread') }}" class="sidebar-link {% if filter_mode == 'unread' %}active{% endif %}">Unread ({{ unread_count }})</a></li>
+            <li><a href="{{ url_for('notifications.center', filter='risk') }}" class="sidebar-link {% if filter_mode == 'risk' %}active{% endif %}">Risk Alerts Only</a></li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <form method="POST" action="{{ url_for('notifications.mark_all_read_form') }}" style="margin:0;">
+                <button type="submit" class="btn btn-secondary btn-sm" style="width: 100%;">Mark All Read</button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="dashboard-main">
+        <div class="dash-topbar">
+            <div class="dash-greeting">
+                <h1>Notifications & Academic Risk Alerts</h1>
+                <p>
+                    {% if current_user.role == 'admin' %}
+                        Institution-wide alerts, department risk breakdown, and faculty intervention tracking.
+                    {% elif current_user.role == 'faculty' %}
+                        Alerts for your assigned students, weak subject summaries, and intervention follow-ups.
+                    {% elif current_user.role == 'parent' %}
+                        Updates and academic risk alerts exclusively for your linked child(ren).
+                    {% else %}
+                        Your personal academic risk alerts, reasons, and recommended improvement actions.
+                    {% endif %}
+                </p>
+            </div>
+            <div class="dash-actions-row">
+                {% if current_user.role == 'admin' %}
+                    <form method="POST" action="{{ url_for('notifications.admin_sync_risks') }}" style="margin:0;">
+                        <button type="submit" class="btn btn-primary btn-sm">Run ML Risk Check</button>
+                    </form>
+                {% endif %}
+                <form method="POST" action="{{ url_for('notifications.mark_all_read_form') }}" style="margin:0;">
+                    <button type="submit" class="btn btn-secondary btn-sm">Mark All Read</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Admin Department Risk Overview -->
+        {% if current_user.role == 'admin' and dept_risk_summary %}
+        <div class="dash-card">
+            <h3 class="card-heading">Department-Wise Risk Alert Statistics</h3>
+            <div class="table-responsive">
+                <table class="edu-table">
+                    <thead>
+                        <tr><th>Department</th><th>Students</th><th>Medium Risk Alerts</th><th>High Risk Alerts</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for d in dept_risk_summary %}
+                        <tr>
+                            <td><b>{{ d.code }}</b> — {{ d.name }}</td>
+                            <td>{{ d.students }}</td>
+                            <td><span class="status-badge status-medium">{{ d.medium_alerts }}</span></td>
+                            <td><span class="status-badge status-high">{{ d.high_alerts }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Faculty Intervention Logging -->
+        {% if current_user.role == 'faculty' and assigned_students %}
+        <div class="dash-card">
+            <h3 class="card-heading">Log Intervention Note & Follow-Up Status</h3>
+            <form method="POST" action="{{ url_for('notifications.add_intervention') }}" class="intervention-form-grid">
+                <div class="form-group" style="margin:0;">
+                    <label class="form-label">Student</label>
+                    <select name="student_id" class="form-control" required>
+                        {% for s in assigned_students %}
+                            <option value="{{ s.id }}">{{ s.full_name }} ({{ s.student_id }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" style="margin:0;">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-control">
+                        <option value="Pending">Pending</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Resolved">Resolved</option>
+                        <option value="Escalated">Escalated</option>
+                    </select>
+                </div>
+                <div class="form-group" style="margin:0;">
+                    <label class="form-label">Intervention Notes</label>
+                    <input type="text" name="notes" class="form-control" placeholder="e.g. Scheduled extra lab session & parent call" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="height: 44px;">Save Note</button>
+            </form>
+        </div>
+        {% endif %}
+
+        <!-- Risk Filters & Complete Notification Feed -->
+        <div class="dash-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 1rem;">
+                <h3 class="card-heading" style="margin:0;">Notification History ({{ notifications|length }})</h3>
+                <div class="filter-grid">
+                    <a href="{{ url_for('notifications.center', filter=filter_mode, risk='all') }}" class="btn btn-sm {% if risk_filter == 'all' %}btn-primary{% else %}btn-secondary{% endif %}">All Risks</a>
+                    <a href="{{ url_for('notifications.center', filter=filter_mode, risk='High') }}" class="btn btn-sm {% if risk_filter == 'High' %}btn-primary{% else %}btn-secondary{% endif %}">High Risk</a>
+                    <a href="{{ url_for('notifications.center', filter=filter_mode, risk='Medium') }}" class="btn btn-sm {% if risk_filter == 'Medium' %}btn-primary{% else %}btn-secondary{% endif %}">Medium Risk</a>
+                    <a href="{{ url_for('notifications.center', filter=filter_mode, risk='Low') }}" class="btn btn-sm {% if risk_filter == 'Low' %}btn-primary{% else %}btn-secondary{% endif %}">Low Risk</a>
+                </div>
+            </div>
+
+            {% for n in notifications %}
+            <div class="notif-center-card {% if not n.is_read %}notification-unread{% endif %}">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
+                            {% if not n.is_read %}<span class="notif-unread-dot"></span>{% endif %}
+                            <b style="font-size: 0.96rem; color: var(--main-text);">{{ n.title }}</b>
+                            {% if n.student %}
+                                <span class="notif-meta-student">{{ n.student.full_name }} ({{ n.student.student_id }})</span>
+                            {% endif %}
+                            {% if n.risk_level %}
+                                <span class="status-badge status-{{ n.risk_level.lower() }}" style="font-size: 0.72rem; padding: 2px 8px;">{{ n.risk_level }} Risk</span>
+                            {% else %}
+                                <span class="role-badge badge-faculty" style="margin:0;">{{ n.notification_type }}</span>
+                            {% endif %}
+                        </div>
+                        <p style="font-size: 0.88rem; color: var(--main-text); margin: 4px 0;">{{ n.message }}</p>
+                        {% if n.reasons %}
+                            <div style="font-size: 0.8rem; color: var(--muted-text); margin-top: 6px;"><b>Key Factors:</b> {{ n.reasons }}</div>
+                        {% endif %}
+                        {% if n.recommendations %}
+                            <div style="font-size: 0.8rem; color: var(--dark-purple); margin-top: 4px;"><b>Recommended Action:</b> {{ n.recommendations.replace(' | ', '; ') }}</div>
+                        {% endif %}
+                    </div>
+                    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0;">
+                        <span style="font-size: 0.76rem; color: var(--muted-text);">{{ n.created_at.strftime('%b %d, %Y %H:%M') }}</span>
+                        {% if not n.is_read %}
+                            <form method="POST" action="{{ url_for('notifications.mark_read_form', notif_id=n.id) }}" style="margin:0;">
+                                <button type="submit" class="btn btn-secondary btn-sm" style="padding: 0.25rem 0.65rem; font-size: 0.76rem;">Mark as read</button>
+                            </form>
+                        {% else %}
+                            <span style="font-size: 0.74rem; color: var(--muted-text);">Read</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="empty-state">No notifications match the selected filter.</div>
+            {% endfor %}
+        </div>
+
+        <!-- Risk Alert & Intervention Log (Faculty & Admin) -->
+        {% if current_user.role in ('faculty', 'admin') %}
+        <div class="two-col-grid">
+            <div class="dash-card" style="margin-bottom: 0;">
+                <h3 class="card-heading">Centralized Risk Alert Log</h3>
+                {% if at_risk_alerts %}
+                <div class="table-responsive">
+                    <table class="edu-table">
+                        <thead><tr><th>Student</th><th>Risk</th><th>Projected</th><th>Weak Subjects</th><th>Date</th></tr></thead>
+                        <tbody>
+                            {% for a in at_risk_alerts %}
+                            <tr>
+                                <td><b>{{ a.student.full_name }}</b><br><small style="color: var(--muted-text);">{{ a.student.student_id }} • {{ a.student.class_grade }}</small></td>
+                                <td><span class="status-badge status-{{ a.risk_level.lower() }}" style="font-size: 0.72rem;">{{ a.risk_level }}</span></td>
+                                <td><b>{{ a.predicted_percentage }}%</b></td>
+                                <td style="font-size: 0.8rem; color: var(--muted-text);">{{ a.weak_subjects or '—' }}</td>
+                                <td style="font-size: 0.76rem; white-space: nowrap;">{{ a.created_at.strftime('%b %d, %H:%M') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">No centralized risk alerts recorded yet.</div>
+                {% endif %}
+            </div>
+
+            <div class="dash-card" style="margin-bottom: 0;">
+                <h3 class="card-heading">Faculty Intervention Activities</h3>
+                {% if interventions %}
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    {% for iv in interventions %}
+                    <div style="background: var(--bg-page); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                            <b style="font-size: 0.88rem;">{{ iv.student.full_name }}</b>
+                            <span class="status-badge status-{% if iv.status == 'Resolved' %}low{% elif iv.status == 'Escalated' %}high{% else %}medium{% endif %}" style="font-size: 0.7rem; padding: 2px 8px;">{{ iv.status }}</span>
+                        </div>
+                        <p style="font-size: 0.83rem; color: var(--main-text); margin: 4px 0;">{{ iv.notes }}</p>
+                        <div style="font-size: 0.74rem; color: var(--muted-text);">By {{ iv.faculty.full_name }} &bull; {{ iv.updated_at.strftime('%b %d, %Y %H:%M') }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">No faculty intervention notes logged yet.</div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

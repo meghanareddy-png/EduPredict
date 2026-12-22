@@ -16,6 +16,7 @@ from routes.parent import parent_bp
 from routes.faculty import faculty_bp
 from routes.admin import admin_bp
 from routes.prediction import prediction_bp
+from routes.notifications import notifications_bp
 from routes.helpers import get_current_user
 
 def create_app(config_class=Config):
@@ -32,6 +33,7 @@ def create_app(config_class=Config):
     app.register_blueprint(faculty_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(prediction_bp)
+    app.register_blueprint(notifications_bp)
 
     # Inject global template context
     @app.context_processor
@@ -48,9 +50,15 @@ def create_app(config_class=Config):
             "current_year": 2026
         }
 
-    # Homepage / Landing page route
+    # Unified Single-Page Hub (combines Home, Login, Student, Faculty, Parent, Admin)
     @app.route("/")
     def index():
+        initial_tab = "home"
+        return render_template("hub.html", initial_tab=initial_tab)
+
+    # Landing page content (loaded inside Hub Home tab or standalone)
+    @app.route("/home")
+    def home():
         return render_template("index.html")
 
     # Health check endpoint
@@ -58,8 +66,17 @@ def create_app(config_class=Config):
     def health():
         return {"status": "ok", "app": "EduPredict", "version": "2.0"}, 200
 
-    # Ensure DB tables exist & are seeded
+    # Ensure DB tables exist, migrate additive columns & seed
     seed_database(app)
+
+    # Idempotently sync centralized risk alerts for existing at-risk students on startup
+    if not app.config.get("TESTING"):
+        with app.app_context():
+            try:
+                from services.notifications import sync_all_student_risk_alerts
+                sync_all_student_risk_alerts()
+            except Exception:
+                pass
 
     return app
 

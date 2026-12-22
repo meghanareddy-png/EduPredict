@@ -1,24 +1,31 @@
 """
 Administrator Console Routes & Management
+Includes:
+- Department-wise & institutional performance analytics
+- User management, role updates & account activation
+- System Activity Logs & real System Health Monitoring
+- ML Model Health & live retraining (with cache reload)
+- Announcements & PDF report access
 """
 
-from flask import Blueprint, render_template, request, session, redirect, url_for, flash, jsonify
-from werkzeug.security import generate_password_hash
+from flask import Blueprint, render_template, request, redirect, url_for, flash, send_file
 from models import (
     db, User, Student, Parent, Faculty, Department, Semester, Subject,
-    FacultySubject, ParentStudent, Prediction, Notification
+    FacultySubject, ParentStudent, Mark, FacultyFeedback, Notification, ActivityLog
 )
-from routes.helpers import login_required, role_required
+from routes.helpers import login_required, role_required, get_current_user
 from ml.train_model import train_and_save_models
-from ml.predict import get_model_metadata
+from ml.predict import reload_models
+from services.insights import get_admin_analytics, build_student_analytics
+from services.audit import log_activity, create_notification_safe
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
+
 
 @admin_bp.route("/dashboard")
 @login_required
 @role_required("admin")
 def dashboard():
-    # Counts
     total_users = User.query.count()
     total_students = Student.query.count()
     total_faculty = Faculty.query.count()
@@ -26,7 +33,6 @@ def dashboard():
     total_departments = Department.query.count()
     total_subjects = Subject.query.count()
 
-    # Lists
     users = User.query.order_by(User.created_at.desc()).all()
     departments = Department.query.all()
     semesters = Semester.query.all()
@@ -36,9 +42,9 @@ def dashboard():
     parent_list = Parent.query.all()
     faculty_assignments = FacultySubject.query.all()
     parent_links = ParentStudent.query.all()
+    recent_logs = ActivityLog.query.order_by(ActivityLog.created_at.desc(), ActivityLog.id.desc()).limit(25).all()
 
-    # ML Metadata
-    ml_meta = get_model_metadata()
+    admin_analytics = get_admin_analytics()
 
     return render_template(
         "admin_dashboard.html",
@@ -57,27 +63,59 @@ def dashboard():
         parent_list=parent_list,
         faculty_assignments=faculty_assignments,
         parent_links=parent_links,
-        ml_meta=ml_meta
+        recent_logs=recent_logs,
+        ml_meta=admin_analytics["ml_meta"],
+        overall=admin_analytics["overall"],
+        dept_stats=admin_analytics["dept_stats"],
+        health=admin_analytics["health"]
     )
+
 
 @admin_bp.route("/toggle-user/<int:user_id>", methods=["POST"])
 @login_required
 @role_required("admin")
 def toggle_user(user_id):
+    current = get_current_user()
     user = User.query.get_or_404(user_id)
     if user.username == "admin":
         flash("Root administrator cannot be deactivated.", "danger")
         return redirect(url_for("admin.dashboard"))
     user.is_active = not user.is_active
-    db.session.commit()
     status_str = "activated" if user.is_active else "deactivated"
+    log_activity("TOGGLE_USER", f"{user.username} {status_str}", current)
+    db.session.commit()
     flash(f"User account '{user.username}' has been {status_str}.", "info")
     return redirect(url_for("admin.dashboard"))
+
+
+@admin_bp.route("/change-role/<int:user_id>", methods=["POST"])
+@login_required
+@role_required("admin")
+def change_role(user_id):
+    current = get_current_user()
+    user = User.query.get_or_404(user_id)
+    if user.username == "admin":
+        flash("Root administrator role cannot be altered.", "danger")
+        return redirect(url_for("admin.dashboard"))
+
+    new_role = request.form.get("role", "").lower().strip()
+    if new_role not in ("student", "parent", "faculty", "admin"):
+        flash("Invalid role selected.", "danger")
+        return redirect(url_for("admin.dashboard"))
+
+    old_role = user.role
+    user.role = new_role
+    log_activity("CHANGE_ROLE", f"{user.username}: {old_role} -> {new_role}", current)
+    db.session.commit()
+    flash(f"Updated role for '{user.username}' from {old_role} to {new_role}.", "success")
+    return redirect(url_for("admin.dashboard"))
+
 
 @admin_bp.route("/add-department", methods=["POST"])
 @login_required
 @role_required("admin")
 def add_department():
+    current = get_current_user()
     code = request.form.get("code", "").strip().upper()
     name = request.form.get("name", "").strip()
     if code and name:
@@ -85,33 +123,42 @@ def add_department():
             flash(f"Department code '{code}' already exists.", "danger")
         else:
             db.session.add(Department(code=code, name=name))
+            log_activity("ADD_DEPARTMENT", f"{code} - {name}", current)
             db.session.commit()
             flash(f"Department '{name}' added successfully.", "success")
     return redirect(url_for("admin.dashboard"))
+
 
 @admin_bp.route("/add-subject", methods=["POST"])
 @login_required
 @role_required("admin")
 def add_subject():
+    current = get_current_user()
     code = request.form.get("code", "").strip().upper()
     name = request.form.get("name", "").strip()
     dept_id = request.form.get("department_id")
     sem_id = request.form.get("semester_id")
-    credits = int(request.form.get("credits", 3))
+    try:
+        credits = max(1, min(10, int(request.form.get("credits", 3))))
+    except ValueError:
+        credits = 3
 
     if code and name and dept_id and sem_id:
         if Subject.query.filter_by(code=code).first():
             flash(f"Subject code '{code}' already exists.", "danger")
         else:
             db.session.add(Subject(code=code, name=name, department_id=int(dept_id), semester_id=int(sem_id), credits=credits))
+            log_activity("ADD_SUBJECT", f"{code} - {name}", current)
             db.session.commit()
             flash(f"Subject '{name}' added successfully.", "success")
     return redirect(url_for("admin.dashboard"))
+
 
 @admin_bp.route("/assign-faculty", methods=["POST"])
 @login_required
 @role_required("admin")
 def assign_faculty():
+    current = get_current_user()
     faculty_id = request.form.get("faculty_id")
     subject_id = request.form.get("subject_id")
     class_grade = request.form.get("class_grade", "").strip()
@@ -131,19 +178,22 @@ def assign_faculty():
                 class_grade=class_grade,
                 academic_year=academic_year
             ))
+            log_activity("ASSIGN_FACULTY", f"Faculty #{faculty_id} -> Subject #{subject_id} ({class_grade})", current)
             db.session.commit()
             flash("Faculty assignment established successfully.", "success")
         else:
             flash("This assignment already exists.", "warning")
     return redirect(url_for("admin.dashboard"))
 
+
 @admin_bp.route("/link-parent", methods=["POST"])
 @login_required
 @role_required("admin")
 def link_parent():
+    current = get_current_user()
     parent_id = request.form.get("parent_id")
     student_id = request.form.get("student_id")
-    relationship = request.form.get("relationship", "Parent/Guardian")
+    relationship = request.form.get("relationship", "Parent/Guardian").strip()
 
     if parent_id and student_id:
         link = ParentStudent.query.filter_by(parent_id=int(parent_id), student_id=int(student_id)).first()
@@ -154,45 +204,73 @@ def link_parent():
                 relationship_type=relationship,
                 is_verified=True
             ))
+            log_activity("LINK_PARENT", f"Parent #{parent_id} <-> Student #{student_id}", current)
             db.session.commit()
             flash("Parent-Student verified link established.", "success")
         else:
             flash("Parent and Student are already linked.", "info")
     return redirect(url_for("admin.dashboard"))
 
+
 @admin_bp.route("/retrain-model", methods=["POST"])
 @login_required
 @role_required("admin")
 def retrain_model():
-    """Triggers ML model re-training."""
+    """Triggers ML model retraining and refreshes in-memory model cache."""
+    current = get_current_user()
     try:
         meta = train_and_save_models()
-        flash(f"ML models re-trained successfully! R² score: {meta['metrics']['regression']['r2_score']}", "success")
+        reload_models()
+        log_activity("RETRAIN_ML", f"Retrained {meta['version']} (R2={meta['metrics']['regression']['r2_score']})", current)
+        db.session.commit()
+        flash(f"ML models retrained successfully! R²: {meta['metrics']['regression']['r2_score']}, MAE: {meta['metrics']['regression']['mae']}%", "success")
     except Exception as e:
         flash(f"Re-training failed: {str(e)}", "danger")
     return redirect(url_for("admin.dashboard"))
+
 
 @admin_bp.route("/broadcast-announcement", methods=["POST"])
 @login_required
 @role_required("admin")
 def broadcast_announcement():
+    current = get_current_user()
     title = request.form.get("title", "").strip()
     message = request.form.get("message", "").strip()
     target_role = request.form.get("target_role", "all")
 
     if title and message:
         if target_role == "all":
-            users = User.query.all()
+            users = User.query.filter_by(is_active=True).all()
         else:
-            users = User.query.filter_by(role=target_role).all()
+            users = User.query.filter_by(role=target_role, is_active=True).all()
 
         for u in users:
-            db.session.add(Notification(
-                user_id=u.id,
-                title=title,
-                message=message,
-                notification_type="Announcement"
-            ))
+            create_notification_safe(u.id, title, message, "Announcement", dedupe_hours=1)
+        log_activity("BROADCAST", f"Sent '{title[:50]}' to {len(users)} ({target_role})", current)
         db.session.commit()
-        flash(f"Announcement sent to {len(users)} users.", "success")
+        flash(f"Announcement sent to {len(users)} active user(s).", "success")
     return redirect(url_for("admin.dashboard"))
+
+
+@admin_bp.route("/download-report/<int:student_id>")
+@login_required
+@role_required("admin")
+def download_student_report(student_id):
+    current = get_current_user()
+    student = Student.query.get_or_404(student_id)
+    analytics = build_student_analytics(student, persist_prediction=False)
+    marks_list = Mark.query.filter_by(student_id=student.id).order_by(Mark.exam_date.desc()).all()
+    feedback_list = FacultyFeedback.query.filter_by(student_id=student.id).order_by(FacultyFeedback.created_at.desc()).all()
+
+    from routes.report_generator import generate_student_pdf_report
+    pdf_buffer = generate_student_pdf_report(student, analytics, marks_list, feedback_list)
+
+    log_activity("ADMIN_DOWNLOAD_REPORT", f"Downloaded report for {student.student_id}", current)
+    db.session.commit()
+
+    return send_file(
+        pdf_buffer,
+        as_attachment=True,
+        download_name=f"EduPredict_Report_{student.student_id}.pdf",
+        mimetype="application/pdf"
+    )

@@ -5,6 +5,7 @@ Handles Login, Registration (Student, Parent, Faculty), 1-Click Demo Login, Logo
 
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from models import db, User, Student, Parent, Faculty, Department, Semester, ParentStudent
+from services.audit import log_activity
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -17,7 +18,8 @@ DEMO_ACCOUNTS = {
 
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
-    if session.get("user_id"):
+    force_switch = request.args.get("switch") == "1"
+    if request.method == "GET" and session.get("user_id") and not force_switch:
         role = session.get("role")
         if role == "student":
             return redirect(url_for("student.dashboard"))
@@ -52,6 +54,8 @@ def login():
             session["username"] = user.username
             session["full_name"] = user.full_name
             session["role"] = user.role
+            log_activity("LOGIN", f"User '{user.username}' signed in", user)
+            db.session.commit()
 
             flash(f"Welcome back, {user.full_name}!", "success")
             if user.role == "student":
@@ -84,6 +88,8 @@ def demo_login(role):
     session["username"] = user.username
     session["full_name"] = user.full_name
     session["role"] = user.role
+    log_activity("DEMO_LOGIN", f"Entered demo {role} view ({user.username})", user)
+    db.session.commit()
 
     flash(f"Logged in as Demo {role.title()} ({user.full_name})", "info")
     if user.role == "student":
@@ -228,6 +234,8 @@ def register():
 
 @auth_bp.route("/logout")
 def logout():
+    log_activity("LOGOUT", f"User '{session.get('username')}' signed out")
+    db.session.commit()
     session.clear()
     flash("You have been signed out safely.", "info")
     return redirect(url_for("auth.login"))

@@ -7,9 +7,7 @@
     <!-- Sidebar Navigation -->
     <aside class="dashboard-sidebar">
         <div class="sidebar-user-block">
-            <div class="user-avatar-circle">
-                {{ student.full_name[:2].upper() }}
-            </div>
+            <div class="user-avatar-circle">{{ student.full_name[:2].upper() }}</div>
             <div style="overflow: hidden;">
                 <div style="font-weight: 700; font-size: 0.92rem; color: var(--main-text); text-overflow: ellipsis; white-space: nowrap; overflow: hidden;">{{ student.full_name }}</div>
                 <div style="font-size: 0.76rem; color: var(--primary-purple); font-weight: 600;">{{ student.student_id }} &bull; {{ student.class_grade }}</div>
@@ -18,253 +16,404 @@
 
         <ul class="sidebar-nav">
             <li><a href="#overview" class="sidebar-link active">📊 Academic Overview</a></li>
-            <li><a href="#performance" class="sidebar-link">📝 Subject Marks</a></li>
-            <li><a href="#attendance" class="sidebar-link">📅 Attendance Tracking</a></li>
-            <li><a href="#assignments" class="sidebar-link">📋 Assignments</a></li>
+            <li><a href="#performance" class="sidebar-link">📈 Performance Analytics</a></li>
+            <li><a href="#ai-insights" class="sidebar-link">✨ EduPredict AI Insights</a></li>
             <li><a href="#simulator" class="sidebar-link">🔮 Future Score Simulator</a></li>
-            <li><a href="#predictions" class="sidebar-link">🤖 AI Insights & Advice</a></li>
-            <li><a href="#activities" class="sidebar-link">🏆 Activities & Events</a></li>
-            <li><a href="#notifications" class="sidebar-link">🔔 Notifications ({{ notifications|length }})</a></li>
+            <li><a href="#study-planner" class="sidebar-link">🗓️ Study Planner</a></li>
+            <li><a href="#prediction-history" class="sidebar-link">🕒 Prediction History</a></li>
+            <li><a href="#assignments" class="sidebar-link">📋 Assignments</a></li>
+            <li><a href="#activities" class="sidebar-link">🏆 Activities</a></li>
+            <li><a href="{{ url_for('notifications.center') }}" class="sidebar-link">🔔 Risk Alerts & Notifications ({{ unread_notifications_count }})</a></li>
         </ul>
 
         <div class="sidebar-footer">
-            <a href="{{ url_for('student.download_report') }}" class="btn btn-primary btn-sm" style="width: 100%; margin-bottom: 8px;">
-                📥 Download PDF Report
-            </a>
-            <a href="{{ url_for('auth.logout') }}" class="btn btn-secondary btn-sm" style="width: 100%;">
-                Sign Out
-            </a>
+            <a href="{{ url_for('student.download_report') }}" class="btn btn-primary btn-sm" style="width: 100%; margin-bottom: 8px;">📥 Download PDF Report</a>
+            <a href="{{ url_for('auth.logout') }}" class="btn btn-secondary btn-sm" style="width: 100%;">Sign Out</a>
         </div>
     </aside>
 
     <!-- Main Content -->
     <div class="dashboard-main">
-        <!-- Top Bar with Greeting & Quick Role Switcher -->
+        <!-- Top Bar -->
         <div class="dash-topbar" id="overview">
             <div class="dash-greeting">
                 <h1>Welcome back, <span style="color: var(--primary-purple);">{{ student.full_name }}</span>! 👋</h1>
-                <p>Track your academic trajectory, check AI predictions, and explore personalized improvement pathways.</p>
+                <p>
+                    Overall Status: <b>{{ analytics.overall_indicator }}</b> &bull;
+                    {{ student.department.name if student.department else 'Department' }} &bull;
+                    {{ student.semester.name if student.semester else 'Current Semester' }}
+                </p>
             </div>
 
             <div class="dash-actions-row">
-                <!-- Role Switcher for instant demonstration -->
-                <div class="role-switcher-bar" title="Quick Role Switcher for Demonstrators">
+                <div class="role-switcher-bar" title="Quick Role Switcher">
                     <span style="font-size: 0.72rem; color: var(--muted-text); font-weight: 700; margin: 0 8px;">VIEW AS:</span>
                     <a href="{{ url_for('student.dashboard') }}" class="role-pill active">📚 Student</a>
                     <a href="{{ url_for('auth.demo_login', role='faculty') }}" class="role-pill">🎓 Faculty</a>
                     <a href="{{ url_for('auth.demo_login', role='parent') }}" class="role-pill">👨‍👩‍👧 Parent</a>
                     <a href="{{ url_for('auth.demo_login', role='admin') }}" class="role-pill">⚙️ Admin</a>
                 </div>
-
-                <a href="{{ url_for('student.download_report') }}" class="btn btn-primary btn-sm">
-                    📥 Export Report
-                </a>
+                <a href="{{ url_for('student.download_report') }}" class="btn btn-primary btn-sm">📥 Export PDF</a>
             </div>
         </div>
 
-        <!-- Section 5: Six Core KPI Cards -->
+        {% if analytics.demo_mode %}
+        <div class="demo-notice-banner">
+            <span>ℹ️</span>
+            <span><b>Development/Demo Model Notice:</b> {{ analytics.dataset_notice }}</span>
+        </div>
+        {% endif %}
+
+        <!-- 6 Core KPI Cards -->
         <div class="kpi-grid">
             <div class="kpi-card">
                 <div class="kpi-label">TOTAL SUBJECTS</div>
                 <div class="kpi-value">{{ analytics.total_subjects }}</div>
                 <div class="kpi-subtext">Active Curriculum</div>
             </div>
-
             <div class="kpi-card">
                 <div class="kpi-label">ATTENDANCE</div>
-                <div class="kpi-value" style="color: {% if analytics.attendance_pct >= 75 %}var(--success-green){% else %}var(--danger-red){% endif %};">
-                    {{ analytics.attendance_pct }}%
+                <div class="kpi-value" style="color: {% if not analytics.has_attendance %}var(--muted-text){% elif analytics.attendance_pct >= 75 %}var(--success-green){% else %}var(--danger-red){% endif %};">
+                    {% if analytics.has_attendance %}{{ analytics.attendance_pct }}%{% else %}N/A{% endif %}
                 </div>
-                <div class="kpi-subtext">Target: ≥ 75% required</div>
+                <div class="kpi-subtext">{{ analytics.attended_sessions }} / {{ analytics.total_sessions }} sessions</div>
             </div>
-
             <div class="kpi-card">
                 <div class="kpi-label">INTERNAL MARKS AVG</div>
-                <div class="kpi-value">{{ analytics.avg_internal_pct }}%</div>
+                <div class="kpi-value">{% if analytics.has_marks %}{{ analytics.avg_internal_pct }}%{% else %}N/A{% endif %}</div>
                 <div class="kpi-subtext">Continuous assessments</div>
             </div>
-
             <div class="kpi-card">
                 <div class="kpi-label">ASSIGNMENTS</div>
                 <div class="kpi-value">{{ analytics.assignment_pct }}%</div>
                 <div class="kpi-subtext">{{ analytics.completed_assignments }} / {{ analytics.total_assignments }} submitted</div>
             </div>
-
             <div class="kpi-card">
-                <div class="kpi-label">PREDICTED SCORE</div>
-                <div class="kpi-value" style="color: var(--primary-purple);">
-                    {{ analytics.predicted_score }}%
-                </div>
-                <div class="kpi-subtext">{{ analytics.performance_category }}</div>
+                <div class="kpi-label">ML PREDICTED SCORE</div>
+                <div class="kpi-value" style="color: var(--primary-purple);">{{ analytics.predicted_score }}%</div>
+                <div class="kpi-subtext">Range: {{ analytics.prediction_interval_low }}–{{ analytics.prediction_interval_high }}%</div>
             </div>
-
             <div class="kpi-card">
                 <div class="kpi-label">ACADEMIC RISK</div>
                 <div class="kpi-value">
-                    <span class="status-badge status-{{ analytics.risk_level.lower() }}">
-                        {{ analytics.risk_level.upper() }}
-                    </span>
+                    <span class="status-badge status-{{ analytics.risk_level.lower() }}">{{ analytics.risk_level.upper() }}</span>
                 </div>
-                <div class="kpi-subtext">AI Multi-factor Eval</div>
+                <div class="kpi-subtext">{{ analytics.performance_category }}</div>
             </div>
         </div>
 
-        <!-- Section 10: Future Score Simulator (Prominently Placed for Interactive Student Agency) -->
-        <div class="simulator-card" id="simulator">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; flex-wrap: wrap; gap: 10px;">
-                <div>
-                    <span class="role-badge badge-student">✨ UNIQUE INTERACTIVE FEATURE</span>
-                    <h2 style="font-size: 1.6rem; color: var(--dark-purple); margin: 4px 0 2px 0;">Future Score Simulator</h2>
-                    <p style="color: var(--muted-text); font-size: 0.88rem;">
-                        Adjust the sliders below to see how boosting attendance, internal marks, and study hours changes your projected academic trajectory.
-                    </p>
+        <!-- A. Academic Performance Analytics (100% Real DB Data) -->
+        <div class="two-col-wide" id="performance">
+            <div class="dash-card" style="margin-bottom: 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem;">
+                    <h3 style="font-size: 1.15rem;">📊 Subject-Wise Examination Performance</h3>
+                    <span style="font-size: 0.76rem; color: var(--muted-text);">Color-coded by benchmark</span>
                 </div>
-                <span style="font-size: 0.78rem; background: #EDE9FE; color: var(--primary-purple); padding: 4px 12px; border-radius: var(--radius-full); font-weight: 700;">
-                    🤖 Live Scikit-learn Model Connected
+                {% if chart_subjects %}
+                    <div style="height: 255px;"><canvas id="subjectMarksChart"></canvas></div>
+                {% else %}
+                    <div class="empty-state">No examination marks recorded yet. Charts will populate once faculty enter grades.</div>
+                {% endif %}
+            </div>
+
+            <div class="dash-card" style="margin-bottom: 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem;">
+                    <h3 style="font-size: 1.15rem;">📅 Monthly Attendance Trend</h3>
+                    <span style="font-size: 0.76rem; color: var(--muted-text);">Target: ≥ 75%</span>
+                </div>
+                {% if analytics.att_month_labels %}
+                    <div style="height: 255px;"><canvas id="attendanceLineChart"></canvas></div>
+                {% else %}
+                    <div class="empty-state">No attendance sessions logged yet.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="dash-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem;">
+                <h3 style="font-size: 1.15rem;">📈 Chronological Examination Score Trend</h3>
+                <span style="font-size: 0.76rem; color: var(--muted-text);">Based on {{ marks_list|length }} recorded assessment(s)</span>
+            </div>
+            {% if analytics.exam_trend_labels %}
+                <div style="height: 220px;"><canvas id="examTrendChart"></canvas></div>
+            {% else %}
+                <div class="empty-state">Score trend graph will appear after examination records are added.</div>
+            {% endif %}
+        </div>
+
+        <!-- B. EduPredict AI Insights & Explainable Factors -->
+        <div class="dash-card" id="ai-insights" style="border-left: 4px solid var(--primary-purple);">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 1rem;">
+                <div>
+                    <span class="role-badge badge-faculty">✨ EDUPREDICT AI INSIGHTS</span>
+                    <h3 style="font-size: 1.3rem; margin-top: 2px;">Evidence-Based Academic Intelligence</h3>
+                    <p style="color: var(--muted-text); font-size: 0.85rem;">Generated strictly from your recorded marks, attendance logs, coursework, and ML outputs.</p>
+                </div>
+                <span style="font-size: 0.76rem; background: var(--bg-page); border: 1px solid var(--border-purple); padding: 4px 10px; border-radius: var(--radius-full); font-weight: 600;">
+                    Model: {{ analytics.model_version }}
                 </span>
             </div>
 
+            <div class="insights-grid" style="margin-bottom: 1.4rem;">
+                {% for ins in analytics.ai_insights %}
+                <div class="insight-card severity-{{ ins.severity }}">
+                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.74rem; margin-bottom: 4px;">
+                        <span style="font-weight: 700; color: var(--primary-purple); text-transform: uppercase;">{{ ins.category }}</span>
+                        <span style="color: var(--muted-text); font-weight: 600;">{{ ins.evidence }}</span>
+                    </div>
+                    <b style="font-size: 0.94rem; color: var(--main-text); display: block; margin-bottom: 4px;">{{ ins.title }}</b>
+                    <p style="font-size: 0.84rem; color: var(--muted-text); line-height: 1.5; margin: 0;">{{ ins.message }}</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="two-col-grid" style="margin-bottom: 0;">
+                <!-- Explainable AI Factors -->
+                <div style="background: var(--bg-page); border: 1px solid var(--border-purple); border-radius: var(--radius-md); padding: 1.15rem;">
+                    <b style="font-size: 0.92rem; color: var(--dark-purple); display: block; margin-bottom: 0.25rem;">Key Factors Influencing Your Prediction</b>
+                    <p style="font-size: 0.78rem; color: var(--muted-text); margin-bottom: 0.85rem;">Compared against the training cohort baseline, weighted by Random Forest importance.</p>
+                    {% for f in analytics.influencing_factors[:5] %}
+                    <div class="factor-row">
+                        <div class="factor-meta">
+                            <span><b>{{ f.label }}</b> ({{ f.value }}{{ f.unit }} vs {{ f.benchmark }}{{ f.unit }})</span>
+                            <span style="font-weight: 700; color: {% if f.direction == 'positive' %}var(--success-green){% elif f.direction == 'negative' %}var(--danger-red){% else %}var(--primary-purple){% endif %};">
+                                {{ f.importance_pct }}% wt
+                            </span>
+                        </div>
+                        <div class="factor-track">
+                            <div class="factor-bar {{ f.direction }}" style="width: {{ [100, [8, f.importance_pct * 2.5]|max]|min }}%;"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Risk Probability Distribution + Strengths / Weaknesses -->
+                <div style="background: var(--bg-page); border: 1px solid var(--border-purple); border-radius: var(--radius-md); padding: 1.15rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;">
+                    <div>
+                        <b style="font-size: 0.92rem; color: var(--dark-purple); display: block; margin-bottom: 0.4rem;">Academic Risk Class Probabilities</b>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            {% for r_cls, r_prob in analytics.risk_probabilities.items() %}
+                            <span class="status-badge status-{{ r_cls.lower() }}" style="font-size: 0.78rem;">{{ r_cls }}: {{ r_prob }}%</span>
+                            {% endfor %}
+                        </div>
+                        <p style="font-size: 0.73rem; color: var(--muted-text); margin-top: 6px;">Estimated by Multinomial Logistic Regression (scaled features).</p>
+                    </div>
+
+                    <div>
+                        <b style="font-size: 0.86rem; color: var(--success-green);">Strengths:</b>
+                        <p style="font-size: 0.84rem; color: var(--main-text); margin: 3px 0 8px 0;">
+                            {% if analytics.strengths %}{{ analytics.strengths | map(attribute='name') | join(', ') }}{% else %}Keep recording assessments to detect clear strengths.{% endif %}
+                        </p>
+                        <b style="font-size: 0.86rem; color: var(--danger-red);">Focus / Weak Subjects:</b>
+                        <p style="font-size: 0.84rem; color: var(--main-text); margin: 3px 0 0 0;">
+                            {% if analytics.weak_subjects %}{{ analytics.weak_subjects | map(attribute='name') | join(', ') }}{% else %}No subjects currently below 65% or sharply declining.{% endif %}
+                        </p>
+                    </div>
+
+                    <div>
+                        <b style="font-size: 0.86rem; color: var(--primary-purple);">Actionable Recommendations:</b>
+                        <ul style="margin: 4px 0 0 1.2rem; font-size: 0.83rem; color: var(--main-text); line-height: 1.5;">
+                            {% for rec in analytics.recommendations %}<li>{{ rec }}</li>{% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- C. Future Score Simulator (Clearly Distinguished as Hypothetical) -->
+        <div class="simulator-card" id="simulator">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.1rem; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <span class="sim-tag-hypothetical">🧪 HYPOTHETICAL SIMULATION — DOES NOT ALTER SAVED ML PREDICTION</span>
+                    <h2 style="font-size: 1.55rem; color: var(--dark-purple); margin: 6px 0 2px 0;">Future Score Simulator</h2>
+                    <p style="color: var(--muted-text); font-size: 0.86rem;">Experiment with target marks, attendance, and study hours to compare against your current saved ML score ({{ analytics.predicted_score }}%).</p>
+                </div>
+                <button type="button" id="sim-reset-btn" class="btn btn-secondary btn-sm">↺ Reset to Current</button>
+            </div>
+
             <div style="display: grid; grid-template-columns: 1.3fr 0.9fr; gap: 2rem; align-items: center;">
-                <!-- Sliders Column -->
                 <div>
                     <div class="sim-slider-row">
                         <div class="sim-slider-label">
-                            <span>Expected Internal Examination Marks</span>
-                            <span class="sim-slider-val" id="val-internal">{{ analytics.avg_internal_pct }}%</span>
+                            <span>Expected Internal Exam Marks</span>
+                            <span class="sim-slider-val" id="val-internal">{{ analytics.input_features.internal_examination_marks }}%</span>
                         </div>
-                        <input type="range" class="sim-range" id="sim-slider-internal" min="40" max="100" value="{{ analytics.avg_internal_pct }}" step="1">
+                        <input type="range" class="sim-range" id="sim-slider-internal" min="30" max="100" value="{{ analytics.input_features.internal_examination_marks }}" data-baseline="{{ analytics.input_features.internal_examination_marks }}" step="1">
                     </div>
-
                     <div class="sim-slider-row">
                         <div class="sim-slider-label">
                             <span>Expected Attendance Rate</span>
-                            <span class="sim-slider-val" id="val-attendance">{{ analytics.attendance_pct }}%</span>
+                            <span class="sim-slider-val" id="val-attendance">{{ analytics.input_features.attendance_percentage }}%</span>
                         </div>
-                        <input type="range" class="sim-range" id="sim-slider-attendance" min="45" max="100" value="{{ analytics.attendance_pct }}" step="1">
+                        <input type="range" class="sim-range" id="sim-slider-attendance" min="40" max="100" value="{{ analytics.input_features.attendance_percentage }}" data-baseline="{{ analytics.input_features.attendance_percentage }}" step="1">
                     </div>
-
                     <div class="sim-slider-row">
                         <div class="sim-slider-label">
                             <span>Assignment Completion Rate</span>
-                            <span class="sim-slider-val" id="val-assignment">{{ analytics.assignment_pct }}%</span>
+                            <span class="sim-slider-val" id="val-assignment">{{ analytics.input_features.assignment_completion_pct }}%</span>
                         </div>
-                        <input type="range" class="sim-range" id="sim-slider-assignment" min="40" max="100" value="{{ analytics.assignment_pct }}" step="1">
+                        <input type="range" class="sim-range" id="sim-slider-assignment" min="30" max="100" value="{{ analytics.input_features.assignment_completion_pct }}" data-baseline="{{ analytics.input_features.assignment_completion_pct }}" step="1">
                     </div>
-
                     <div class="sim-slider-row">
                         <div class="sim-slider-label">
                             <span>Practical Lab Marks</span>
-                            <span class="sim-slider-val" id="val-practical">{{ analytics.practical_pct }}%</span>
+                            <span class="sim-slider-val" id="val-practical">{{ analytics.input_features.practical_examination_marks }}%</span>
                         </div>
-                        <input type="range" class="sim-range" id="sim-slider-practical" min="40" max="100" value="{{ analytics.practical_pct }}" step="1">
+                        <input type="range" class="sim-range" id="sim-slider-practical" min="30" max="100" value="{{ analytics.input_features.practical_examination_marks }}" data-baseline="{{ analytics.input_features.practical_examination_marks }}" step="1">
                     </div>
-
                     <div class="sim-slider-row">
                         <div class="sim-slider-label">
                             <span>Daily Dedicated Study Hours</span>
-                            <span class="sim-slider-val" id="val-hours">2.5 hrs</span>
+                            <span class="sim-slider-val" id="val-hours">{{ analytics.input_features.study_hours_per_day }} hrs</span>
                         </div>
-                        <input type="range" class="sim-range" id="sim-slider-hours" min="0.5" max="8.0" value="2.5" step="0.5">
+                        <input type="range" class="sim-range" id="sim-slider-hours" min="0.5" max="8.0" value="{{ analytics.input_features.study_hours_per_day }}" data-baseline="{{ analytics.input_features.study_hours_per_day }}" step="0.5">
                     </div>
                 </div>
 
-                <!-- Simulation Output Box -->
                 <div class="sim-comparison-card">
-                    <div style="font-size: 0.8rem; font-weight: 700; color: var(--muted-text); text-transform: uppercase;">
-                        Simulated Projected Score
+                    <div style="font-size: 0.78rem; font-weight: 700; color: var(--muted-text); text-transform: uppercase;">Simulated Projected Score</div>
+                    <div class="sim-score-display" id="sim-result-score">{{ analytics.predicted_score }}%</div>
+                    <div id="sim-result-range" style="font-size: 0.76rem; color: var(--muted-text); margin-bottom: 0.5rem;">
+                        Range: {{ analytics.prediction_interval_low }}% – {{ analytics.prediction_interval_high }}%
                     </div>
-                    <div class="sim-score-display" id="sim-result-score">
-                        {{ analytics.predicted_score }}%
-                    </div>
-                    <div id="sim-result-delta" class="score-delta-badge delta-neutral" style="margin-bottom: 0.8rem;">
-                        — Baseline Score
-                    </div>
+                    <div id="sim-result-delta" class="score-delta-badge delta-neutral" style="margin-bottom: 0.8rem;">— Matches Current Baseline</div>
                     <div>
-                        <span id="sim-result-category" style="font-weight: 700; font-size: 0.95rem; color: var(--main-text);">
-                            {{ analytics.performance_category }}
-                        </span>
+                        <span id="sim-result-category" style="font-weight: 700; font-size: 0.95rem; color: var(--main-text);">{{ analytics.performance_category }}</span>
                         <div style="margin-top: 6px;">
-                            <span id="sim-result-risk" class="status-badge status-{{ analytics.risk_level.lower() }}">
-                                {{ analytics.risk_level }} Risk
-                            </span>
+                            <span id="sim-result-risk" class="status-badge status-{{ analytics.risk_level.lower() }}">{{ analytics.risk_level }} Risk</span>
                         </div>
                     </div>
-                    <p style="font-size: 0.74rem; color: var(--muted-text); margin-top: 1rem; border-top: 1px solid var(--border-color); padding-top: 0.6rem;">
-                        ⚠️ Estimates are educational forecasts based on the trained model and do not guarantee final examination results.
+                    <div id="sim-error-msg" style="display:none; color: var(--danger-red); font-size: 0.78rem; margin-top: 0.6rem;"></div>
+                    <p style="font-size: 0.73rem; color: var(--muted-text); margin-top: 0.9rem; border-top: 1px solid var(--border-color); padding-top: 0.6rem;">
+                        Current Saved ML Prediction: <b>{{ analytics.predicted_score }}%</b> &bull; Simulated results are strictly for planning.
                     </p>
                 </div>
             </div>
         </div>
 
-        <!-- Section A & B: Charts Grid (Chart.js Visualizations) -->
-        <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 1.5rem; margin-bottom: 2rem;">
-            <!-- Subject-Wise Marks Bar Chart -->
-            <div class="dash-card" id="performance">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                    <h3 style="font-size: 1.15rem;">📈 Subject-Wise Examination Performance</h3>
-                    <span style="font-size: 0.78rem; color: var(--muted-text);">Continuous Assessment Avg</span>
-                </div>
-                <div style="height: 260px;">
-                    <canvas id="subjectMarksChart"></canvas>
-                </div>
-            </div>
-
-            <!-- Attendance Line Chart -->
-            <div class="dash-card" id="attendance">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                    <h3 style="font-size: 1.15rem;">📅 Attendance Trajectory</h3>
-                    <span style="font-size: 0.78rem; color: var(--muted-text);">Institutional Target: 75%</span>
-                </div>
-                <div style="height: 260px;">
-                    <canvas id="attendanceLineChart"></canvas>
-                </div>
-            </div>
-        </div>
-
-        <!-- Section D: AI Predictions, Weakness Detection & Recommendations -->
-        <div class="dash-card" id="predictions" style="border-left: 4px solid var(--primary-purple);">
-            <h3 style="font-size: 1.25rem; margin-bottom: 0.5rem;">🤖 AI Academic Risk Assessment & Recommendations</h3>
-            <p style="color: var(--muted-text); font-size: 0.88rem; margin-bottom: 1.2rem;">
-                Generated by the EduPredict Random Forest ensemble model based on attendance, marks, and coursework discipline.
-            </p>
-
-            <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 1.5rem; margin-bottom: 1rem;">
-                <div style="background: var(--bg-page); border: 1px solid var(--border-purple); border-radius: var(--radius-md); padding: 1.2rem;">
-                    <b style="font-size: 0.88rem; color: var(--dark-purple);">Identified Weakness & Focus Areas:</b>
-                    <p style="font-size: 0.92rem; color: var(--main-text); margin-top: 6px; line-height: 1.5;">
-                        {{ analytics.weak_areas }}
+        <!-- D. Personalized Study Planner -->
+        <div class="dash-card" id="study-planner">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 1rem;">
+                <div>
+                    <h3 style="font-size: 1.25rem;">🗓️ Personalized Study Planner</h3>
+                    <p style="font-size: 0.85rem; color: var(--muted-text);">
+                        {{ analytics.study_tasks_completed }} / {{ analytics.study_tasks_total }} tasks completed &bull;
+                        <b>{{ analytics.study_hours_logged }} hrs</b> completed target time
                     </p>
                 </div>
+                <form method="POST" action="{{ url_for('student.auto_generate_study_plan') }}" style="margin:0;">
+                    <button type="submit" class="btn btn-primary btn-sm">✨ Auto-Generate From My Weak Areas</button>
+                </form>
+            </div>
 
-                <div style="background: var(--bg-page); border: 1px solid var(--border-purple); border-radius: var(--radius-md); padding: 1.2rem;">
-                    <b style="font-size: 0.88rem; color: var(--primary-purple);">Personalized Action Recommendations:</b>
-                    <ul style="margin: 6px 0 0 1.2rem; font-size: 0.9rem; color: var(--main-text); line-height: 1.6;">
-                        {% for rec in analytics.recommendations %}
-                            <li>{{ rec }}</li>
-                        {% endfor %}
-                    </ul>
+            <!-- Add Task Form -->
+            <form method="POST" action="{{ url_for('student.add_study_task') }}" style="display: grid; grid-template-columns: 2fr 1fr 0.7fr 0.8fr 0.9fr auto; gap: 8px; margin-bottom: 1.2rem; align-items: center;">
+                <input type="text" name="title" class="form-control" placeholder="Add study target (e.g. Solve 10 DP problems)..." style="padding: 0.5rem 0.8rem; font-size: 0.86rem;" required>
+                <select name="subject_id" class="form-control" style="padding: 0.5rem; font-size: 0.84rem;">
+                    <option value="">General</option>
+                    {% for sub in enrolled_subjects %}<option value="{{ sub.id }}">{{ sub.code }}</option>{% endfor %}
+                </select>
+                <input type="number" name="target_hours" step="0.5" min="0.5" max="12" value="1.5" class="form-control" placeholder="Hrs" style="padding: 0.5rem; font-size: 0.84rem;" title="Target Hours">
+                <select name="priority" class="form-control" style="padding: 0.5rem; font-size: 0.84rem;">
+                    <option value="High">High</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="Low">Low</option>
+                </select>
+                <input type="date" name="due_date" class="form-control" style="padding: 0.45rem; font-size: 0.82rem;">
+                <button type="submit" class="btn btn-primary btn-sm">Add</button>
+            </form>
+
+            {% for t in study_tasks %}
+            <div class="planner-task {% if t.is_completed %}completed{% endif %}">
+                <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+                    <form method="POST" action="{{ url_for('student.toggle_study_task', task_id=t.id) }}" style="margin:0;">
+                        <button type="submit" class="btn btn-sm {% if t.is_completed %}btn-success{% else %}btn-secondary{% endif %}" style="padding: 0.25rem 0.55rem;" title="Toggle Completed">
+                            {% if t.is_completed %}✓{% else %}○{% endif %}
+                        </button>
+                    </form>
+                    <div style="min-width: 0;">
+                        <div class="task-title" style="font-weight: 600; font-size: 0.92rem; color: var(--main-text);">{{ t.title }}</div>
+                        <div style="font-size: 0.76rem; color: var(--muted-text);">
+                            {{ t.subject.code if t.subject else 'General' }} &bull;
+                            {{ t.task_type }} &bull;
+                            <b>{{ t.target_hours }} hrs</b>
+                            {% if t.due_date %}&bull; Due {{ t.due_date.strftime('%b %d') }}{% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                    <span class="status-badge status-{% if t.priority == 'High' %}high{% elif t.priority == 'Medium' %}medium{% else %}low{% endif %}" style="font-size: 0.72rem;">{{ t.priority }}</span>
+                    <form method="POST" action="{{ url_for('student.delete_study_task', task_id=t.id) }}" style="margin:0;">
+                        <button type="submit" class="btn btn-secondary btn-sm" style="padding: 0.25rem 0.55rem; color: var(--danger-red) !important;" title="Delete Task">×</button>
+                    </form>
                 </div>
             </div>
+            {% else %}
+            <div class="empty-state">No study tasks yet. Click <b>Auto-Generate From My Weak Areas</b> or add a custom target above!</div>
+            {% endfor %}
         </div>
 
-        <!-- Section C: Coursework Assignments & Submissions -->
+        <!-- E. Prediction History (Predicted vs Actual) -->
+        <div class="dash-card" id="prediction-history">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <div>
+                    <h3 style="font-size: 1.2rem;">🕒 Prediction History (Predicted vs Actual Average)</h3>
+                    <p style="font-size: 0.84rem; color: var(--muted-text);">Every significant change in your marks, attendance, or risk level is appended here automatically.</p>
+                </div>
+                <span class="role-badge badge-student">{{ analytics.prediction_history|length }} snapshot(s)</span>
+            </div>
+
+            {% if analytics.prediction_history %}
+                <div style="height: 220px; margin-bottom: 1rem;"><canvas id="predictionHistoryChart"></canvas></div>
+                <div class="table-responsive">
+                    <table class="edu-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Predicted %</th>
+                                <th>Current Actual Avg</th>
+                                <th>Gap</th>
+                                <th>Category</th>
+                                <th>Risk</th>
+                                <th>Model</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for h in analytics.prediction_history|reverse %}
+                            <tr>
+                                <td>{{ h.date }}</td>
+                                <td><b style="color: var(--primary-purple);">{{ h.predicted_percentage }}%</b></td>
+                                <td>{% if h.actual_percentage is not none %}{{ h.actual_percentage }}%{% else %}N/A{% endif %}</td>
+                                <td>
+                                    {% if h.gap is not none %}
+                                        <span style="font-weight: 700; color: {% if h.gap >= 0 %}var(--success-green){% else %}var(--warning-orange){% endif %};">
+                                            {% if h.gap >= 0 %}+{% endif %}{{ h.gap }}%
+                                        </span>
+                                    {% else %}—{% endif %}
+                                </td>
+                                <td>{{ h.performance_category }}</td>
+                                <td><span class="status-badge status-{{ h.risk_level.lower() }}">{{ h.risk_level }}</span></td>
+                                <td><code>{{ h.model_version }}</code></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">No prediction snapshots recorded yet.</div>
+            {% endif %}
+        </div>
+
+        <!-- Assignments & Submissions -->
         <div class="dash-card" id="assignments">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                <h3 style="font-size: 1.15rem;">📋 Coursework Assignments & Tasks</h3>
-                <span style="font-size: 0.82rem; color: var(--muted-text);">{{ analytics.completed_assignments }} of {{ analytics.total_assignments }} Completed</span>
+                <h3 style="font-size: 1.15rem;">📋 Coursework Assignments & Deadlines</h3>
+                <span style="font-size: 0.82rem; color: var(--muted-text);">{{ analytics.completed_assignments }} / {{ analytics.total_assignments }} Completed</span>
             </div>
-
             <div class="table-responsive">
                 <table class="edu-table">
                     <thead>
-                        <tr>
-                            <th>Subject</th>
-                            <th>Assignment Title</th>
-                            <th>Due Date</th>
-                            <th>Max Marks</th>
-                            <th>Submission Status</th>
-                            <th>Marks & Feedback</th>
-                        </tr>
+                        <tr><th>Subject</th><th>Title</th><th>Due Date</th><th>Max Marks</th><th>Status</th><th>Marks & Feedback</th></tr>
                     </thead>
                     <tbody>
                         {% for asg in assignments %}
@@ -275,76 +424,78 @@
                                 <td>{{ asg.due_date.strftime('%b %d, %Y') }}</td>
                                 <td>{{ asg.max_marks }}</td>
                                 <td>
-                                    {% if sub and sub.is_completed %}
-                                        <span class="status-badge status-low">✓ Submitted</span>
-                                    {% else %}
-                                        <span class="status-badge status-high">⏳ Pending</span>
-                                    {% endif %}
+                                    {% if sub and sub.is_completed %}<span class="status-badge status-low">✓ Submitted</span>
+                                    {% else %}<span class="status-badge status-high">⏳ Pending</span>{% endif %}
                                 </td>
                                 <td>
                                     {% if sub and sub.marks_obtained is not none %}
                                         <b>{{ sub.marks_obtained }}</b> / {{ asg.max_marks }}
                                         {% if sub.feedback %}<br><small style="color: var(--muted-text);">"{{ sub.feedback }}"</small>{% endif %}
-                                    {% else %}
-                                        <span style="color: var(--muted-text);">Awaiting grading</span>
-                                    {% endif %}
+                                    {% else %}<span style="color: var(--muted-text);">Awaiting grading</span>{% endif %}
                                 </td>
                             </tr>
                         {% else %}
-                            <tr><td colspan="6" style="text-align: center; color: var(--muted-text);">No assignments currently posted for your section.</td></tr>
+                            <tr><td colspan="6" style="text-align: center; color: var(--muted-text);">No assignments posted for your class yet.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
         </div>
 
-        <!-- Section E: Student Activities & Achievements -->
+        <!-- Activities -->
         <div class="dash-card" id="activities">
             <h3 style="font-size: 1.15rem; margin-bottom: 1rem;">🏆 Co-Curricular Activities & Achievements</h3>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
+            {% if activities %}
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
                 {% for act in activities %}
-                    <div style="background: var(--bg-page); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.1rem;">
-                        <span class="role-badge badge-faculty">{{ act.activity_type }}</span>
-                        <h4 style="font-size: 1rem; margin: 4px 0 2px 0;">{{ act.title }}</h4>
-                        <div style="font-size: 0.78rem; color: var(--primary-purple); font-weight: 700;">{{ act.achievement_level }} &bull; {{ act.event_date.strftime('%b %Y') if act.event_date else 'Recent' }}</div>
-                        <p style="font-size: 0.85rem; color: var(--muted-text); margin-top: 6px;">{{ act.description }}</p>
-                    </div>
-                {% else %}
-                    <p style="color: var(--muted-text); font-size: 0.88rem;">No activities logged yet.</p>
+                <div style="background: var(--bg-page); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.1rem;">
+                    <span class="role-badge badge-faculty">{{ act.activity_type }}</span>
+                    <h4 style="font-size: 1rem; margin: 4px 0 2px 0;">{{ act.title }}</h4>
+                    <div style="font-size: 0.78rem; color: var(--primary-purple); font-weight: 700;">{{ act.achievement_level }} &bull; {{ act.event_date.strftime('%b %Y') if act.event_date else 'Recent' }}</div>
+                    <p style="font-size: 0.85rem; color: var(--muted-text); margin-top: 6px;">{{ act.description }}</p>
+                </div>
                 {% endfor %}
             </div>
+            {% else %}
+            <div class="empty-state">No co-curricular activities logged yet.</div>
+            {% endif %}
         </div>
 
-        <!-- Section F: Notifications & Faculty Feedback -->
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;" id="notifications">
-            <div class="dash-card">
+        <!-- Feedback & Notifications -->
+        <div class="two-col-grid" id="notifications" style="margin-bottom: 0;">
+            <div class="dash-card" style="margin-bottom: 0;">
                 <h3 style="font-size: 1.15rem; margin-bottom: 1rem;">💬 Faculty Direct Feedback</h3>
                 {% for fb in feedback_list %}
-                    <div style="background: var(--bg-page); border-left: 3px solid var(--primary-purple); border-radius: 8px; padding: 10px 14px; margin-bottom: 10px;">
-                        <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted-text);">
-                            <b>{{ fb.faculty.full_name }}</b>
-                            <span>{{ fb.created_at.strftime('%b %d') }}</span>
-                        </div>
-                        <p style="font-size: 0.9rem; color: var(--main-text); margin-top: 4px;">"{{ fb.feedback_text }}"</p>
+                <div style="background: var(--bg-page); border-left: 3px solid var(--primary-purple); border-radius: 8px; padding: 10px 14px; margin-bottom: 10px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted-text);">
+                        <b>{{ fb.faculty.full_name }} &bull; {{ fb.category }}</b>
+                        <span>{{ fb.created_at.strftime('%b %d') }}</span>
                     </div>
+                    <p style="font-size: 0.9rem; color: var(--main-text); margin-top: 4px;">"{{ fb.feedback_text }}"</p>
+                </div>
                 {% else %}
-                    <p style="color: var(--muted-text); font-size: 0.88rem;">No feedback notes shared yet.</p>
+                <div class="empty-state">No faculty feedback shared yet.</div>
                 {% endfor %}
             </div>
 
-            <div class="dash-card">
-                <h3 style="font-size: 1.15rem; margin-bottom: 1rem;">🔔 Notifications & Alerts</h3>
+            <div class="dash-card" style="margin-bottom: 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h3 style="font-size: 1.15rem;">🔔 Notifications & Alerts</h3>
+                    <form method="POST" action="{{ url_for('student.read_all_notifications') }}" style="margin:0;">
+                        <button type="submit" class="btn btn-secondary btn-sm">Mark all read</button>
+                    </form>
+                </div>
                 {% for n in notifications %}
-                    <div style="background: var(--bg-page); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px;">
-                        <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted-text);">
-                            <span class="status-badge status-ontrack" style="font-size: 0.7rem; padding: 1px 6px;">{{ n.notification_type }}</span>
-                            <span>{{ n.created_at.strftime('%b %d, %H:%M') }}</span>
-                        </div>
-                        <b style="font-size: 0.88rem; color: var(--main-text); margin-top: 4px; display: block;">{{ n.title }}</b>
-                        <p style="font-size: 0.82rem; color: var(--muted-text); margin-top: 2px;">{{ n.message }}</p>
+                <div class="{% if not n.is_read %}notification-unread{% endif %}" style="background: var(--bg-page); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted-text);">
+                        <span class="status-badge status-{% if n.notification_type in ['Risk', 'Attendance'] %}high{% elif n.notification_type == 'Marks' %}medium{% else %}ontrack{% endif %}" style="font-size: 0.7rem; padding: 1px 6px;">{{ n.notification_type }}</span>
+                        <span>{{ n.created_at.strftime('%b %d, %H:%M') }}</span>
                     </div>
+                    <b style="font-size: 0.88rem; color: var(--main-text); margin-top: 4px; display: block;">{{ n.title }}</b>
+                    <p style="font-size: 0.82rem; color: var(--muted-text); margin-top: 2px;">{{ n.message }}</p>
+                </div>
                 {% else %}
-                    <p style="color: var(--muted-text); font-size: 0.88rem;">No unread alerts.</p>
+                <div class="empty-state">You're all caught up — no notifications right now.</div>
                 {% endfor %}
             </div>
         </div>
@@ -355,17 +506,19 @@
 {% block extra_scripts %}
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-    // Subject marks chart
-    const chartSubs = {{ chart_subjects | tojson }};
-    const chartScores = {{ chart_subject_scores | tojson }};
-    if (chartSubs.length > 0) {
-        EduCharts.renderSubjectBarChart('subjectMarksChart', chartSubs, chartScores);
-    }
+    EduCharts.renderSubjectBarChart('subjectMarksChart', {{ chart_subjects | tojson }}, {{ chart_subject_scores | tojson }});
+    EduCharts.renderAttendanceLineChart('attendanceLineChart', {{ analytics.att_month_labels | tojson }}, {{ analytics.att_month_pcts | tojson }});
+    EduCharts.renderExamTrendChart('examTrendChart', {{ analytics.exam_trend_labels | tojson }}, {{ analytics.exam_trend_scores | tojson }});
 
-    // Attendance monthly trajectory chart
-    const months = ['Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan'];
-    const attVals = [88, 86, 92, 90, {{ analytics.attendance_pct }}, {{ analytics.attendance_pct }}];
-    EduCharts.renderAttendanceLineChart('attendanceLineChart', months, attVals);
+    const hist = {{ analytics.prediction_history | tojson }};
+    if (hist.length > 0) {
+        EduCharts.renderPredictionHistoryChart(
+            'predictionHistoryChart',
+            hist.map(h => h.short_date),
+            hist.map(h => h.predicted_percentage),
+            hist.map(h => h.actual_percentage !== null ? h.actual_percentage : h.predicted_percentage)
+        );
+    }
 });
 </script>
 {% endblock %}

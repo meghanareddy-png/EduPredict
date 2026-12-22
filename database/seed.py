@@ -5,6 +5,7 @@ with pre-configured accounts for Admin, Faculty, Student, and Parent.
 """
 
 from datetime import datetime, date, timedelta
+from sqlalchemy import inspect, text
 from werkzeug.security import generate_password_hash
 from models import (
     db, User, Department, Semester, Subject, FacultySubject, StudentSubject,
@@ -12,10 +13,34 @@ from models import (
     Parent, ParentStudent, Faculty, Prediction, FacultyFeedback, Notification
 )
 
+def ensure_schema_migrations():
+    """Safely adds additive columns to existing tables without dropping any user data."""
+    inspector = inspect(db.engine)
+    if "notifications" not in inspector.get_table_names():
+        return
+    existing_cols = {c["name"] for c in inspector.get_columns("notifications")}
+    additions = [
+        ("student_id", "INTEGER"),
+        ("recipient_role", "VARCHAR(20)"),
+        ("risk_level", "VARCHAR(20)"),
+        ("event_key", "VARCHAR(180)"),
+        ("reasons", "TEXT"),
+        ("recommendations", "TEXT"),
+        ("is_risk_alert", "BOOLEAN DEFAULT 0"),
+    ]
+    for col_name, col_type in additions:
+        if col_name not in existing_cols:
+            try:
+                db.session.execute(text(f"ALTER TABLE notifications ADD COLUMN {col_name} {col_type}"))
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+
 def seed_database(app):
     """Initializes tables and seeds initial data within the Flask app context."""
     with app.app_context():
         db.create_all()
+        ensure_schema_migrations()
 
         if User.query.first():
             print("[EduPredict DB] Database already seeded. Skipping initial seeding.")
@@ -47,24 +72,24 @@ def seed_database(app):
 
         # 4. Users & Profiles
 
-        # A. Admin
+        # A. Admin (Srinivas Reddy)
         u_admin = User(
             username="admin",
-            email="admin@edupredict.edu",
+            email="srinivas.reddy@edupredict.edu",
             password_hash=generate_password_hash("AdminPass123!"),
             role="admin",
-            full_name="System Administrator"
+            full_name="Srinivas Reddy"
         )
         db.session.add(u_admin)
         db.session.commit()
 
-        # B. Faculty (Prof. Rajesh Sharma)
+        # B. Faculty (Vidya Devi)
         u_faculty = User(
             username="faculty_sharma",
-            email="r.sharma@edupredict.edu",
+            email="vidya.devi@edupredict.edu",
             password_hash=generate_password_hash("FacultyPass123!"),
             role="faculty",
-            full_name="Prof. Rajesh Sharma"
+            full_name="Vidya Devi"
         )
         db.session.add(u_faculty)
         db.session.commit()
@@ -72,8 +97,8 @@ def seed_database(app):
         fac_sharma = Faculty(
             user_id=u_faculty.id,
             faculty_id="FAC101",
-            full_name="Prof. Rajesh Sharma",
-            email="r.sharma@edupredict.edu",
+            full_name="Vidya Devi",
+            email="vidya.devi@edupredict.edu",
             department_id=dept_cse.id
         )
         db.session.add(fac_sharma)
@@ -90,13 +115,13 @@ def seed_database(app):
         db.session.commit()
 
         # C. Students
-        # Student 1: Aarav Patel (On Track / Distinction)
+        # Student 1: Sai Teja (On Track / Distinction)
         u_stu1 = User(
             username="student_aarav",
-            email="aarav.patel@student.edu",
+            email="sai.teja@student.edu",
             password_hash=generate_password_hash("StudentPass123!"),
             role="student",
-            full_name="Aarav Patel"
+            full_name="Sai Teja"
         )
         # Student 2: Priya Singh (Needs Attention / Second Class)
         u_stu2 = User(
@@ -117,7 +142,7 @@ def seed_database(app):
         db.session.add_all([u_stu1, u_stu2, u_stu3])
         db.session.commit()
 
-        s1 = Student(user_id=u_stu1.id, student_id="STU1001", full_name="Aarav Patel", email=u_stu1.email, department_id=dept_cse.id, semester_id=sem5.id, class_grade="Class CSE-3A")
+        s1 = Student(user_id=u_stu1.id, student_id="STU1001", full_name="Sai Teja", email=u_stu1.email, department_id=dept_cse.id, semester_id=sem5.id, class_grade="Class CSE-3A")
         s2 = Student(user_id=u_stu2.id, student_id="STU1002", full_name="Priya Singh", email=u_stu2.email, department_id=dept_cse.id, semester_id=sem5.id, class_grade="Class CSE-3A")
         s3 = Student(user_id=u_stu3.id, student_id="STU1003", full_name="Rohan Verma", email=u_stu3.email, department_id=dept_cse.id, semester_id=sem5.id, class_grade="Class CSE-3A")
         db.session.add_all([s1, s2, s3])
@@ -130,13 +155,13 @@ def seed_database(app):
         db.session.commit()
 
         # D. Parents
-        # Parent 1 (Suresh Patel -> Aarav)
+        # Parent 1 (Venkatesh -> Sai Teja)
         u_par1 = User(
             username="parent_patel",
-            email="suresh.patel@family.org",
+            email="venkatesh@family.org",
             password_hash=generate_password_hash("ParentPass123!"),
             role="parent",
-            full_name="Suresh Patel"
+            full_name="Venkatesh"
         )
         # Parent 2 (Sunita Singh -> Priya)
         u_par2 = User(
@@ -149,7 +174,7 @@ def seed_database(app):
         db.session.add_all([u_par1, u_par2])
         db.session.commit()
 
-        par1 = Parent(user_id=u_par1.id, full_name="Suresh Patel", email=u_par1.email, phone="+91 98765 43210")
+        par1 = Parent(user_id=u_par1.id, full_name="Venkatesh", email=u_par1.email, phone="+91 98765 43210")
         par2 = Parent(user_id=u_par2.id, full_name="Sunita Singh", email=u_par2.email, phone="+91 98765 43211")
         db.session.add_all([par1, par2])
         db.session.commit()
@@ -314,7 +339,7 @@ def seed_database(app):
         db.session.commit()
 
         # 10. Faculty Feedback
-        db.session.add(FacultyFeedback(student_id=s1.id, faculty_id=fac_sharma.id, feedback_text="Aarav continues to demonstrate top-tier performance. His problem-solving rigor is exemplary.", category="Academic Excellence"))
+        db.session.add(FacultyFeedback(student_id=s1.id, faculty_id=fac_sharma.id, feedback_text="Sai Teja continues to demonstrate top-tier performance. His problem-solving rigor is exemplary.", category="Academic Excellence"))
         db.session.add(FacultyFeedback(student_id=s2.id, faculty_id=fac_sharma.id, feedback_text="Priya has high potential but misses classes occasionally. With regular attendance, her marks will jump significantly.", category="Improvement Needed"))
         db.session.add(FacultyFeedback(student_id=s3.id, faculty_id=fac_sharma.id, feedback_text="Rohan needs immediate remedial support in Algorithms and DBMS. Please attend office hours this week.", category="Critical Intervention"))
         db.session.commit()
@@ -328,10 +353,10 @@ def seed_database(app):
         db.session.add(Notification(user_id=u_stu2.id, title="Attendance Notice", message="Your attendance is currently at 72%. Please attend upcoming classes to reach the institutional benchmark of >= 75%.", notification_type="Attendance", is_read=False))
 
         # Notifications for Student 3
-        db.session.add(Notification(user_id=u_stu3.id, title="Academic Support Alert", message="Your predicted trajectory requires immediate faculty guidance. Please meet Prof. Sharma for assistance.", notification_type="Exam", is_read=False))
+        db.session.add(Notification(user_id=u_stu3.id, title="Academic Support Alert", message="Your predicted trajectory requires immediate faculty guidance. Please meet Vidya Devi for assistance.", notification_type="Exam", is_read=False))
 
         # Notifications for Parent 1
-        db.session.add(Notification(user_id=u_par1.id, title="Student Progress Update", message="Aarav Patel has achieved a 92% attendance rate and is on track for Distinction honors.", notification_type="General", is_read=False))
+        db.session.add(Notification(user_id=u_par1.id, title="Student Progress Update", message="Sai Teja has achieved a 92% attendance rate and is on track for Distinction honors.", notification_type="General", is_read=False))
 
         # Notifications for Parent 2
         db.session.add(Notification(user_id=u_par2.id, title="Attendance Alert for Priya", message="Priya's attendance is currently 72%, below the recommended 75% threshold. Please review her schedule.", notification_type="Attendance", is_read=False))

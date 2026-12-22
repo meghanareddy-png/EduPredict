@@ -16,11 +16,23 @@
             <span style="font-size: 0.8rem; font-weight: 700; color: var(--primary-purple); text-transform: uppercase; letter-spacing: 0.5px;">
                 ⚡ Fast Test Drive (1-Click Instant Login):
             </span>
-            <div class="demo-pills-row">
-                <a href="{{ url_for('auth.demo_login', role='student') }}" class="btn btn-sm btn-secondary" style="font-size: 0.76rem;">📚 Student</a>
-                <a href="{{ url_for('auth.demo_login', role='faculty') }}" class="btn btn-sm btn-primary" style="font-size: 0.76rem;">🎓 Faculty</a>
-                <a href="{{ url_for('auth.demo_login', role='parent') }}" class="btn btn-sm btn-secondary" style="font-size: 0.76rem;">👨‍👩‍👧 Parent</a>
-                <a href="{{ url_for('auth.demo_login', role='admin') }}" class="btn btn-sm btn-secondary" style="font-size: 0.76rem;">⚙️ Admin</a>
+            <div class="demo-pills-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;">
+                <a href="{{ url_for('auth.demo_login', role='admin') }}" class="btn btn-sm btn-secondary" style="font-size: 0.78rem; flex-direction: column; gap: 1px; padding: 0.5rem;">
+                    <span>⚙️ Admin</span>
+                    <small style="color: var(--muted-text); font-weight: 600;">Srinivas Reddy</small>
+                </a>
+                <a href="{{ url_for('auth.demo_login', role='student') }}" class="btn btn-sm btn-secondary" style="font-size: 0.78rem; flex-direction: column; gap: 1px; padding: 0.5rem;">
+                    <span>📚 Student</span>
+                    <small style="color: var(--muted-text); font-weight: 600;">Sai Teja</small>
+                </a>
+                <a href="{{ url_for('auth.demo_login', role='faculty') }}" class="btn btn-sm btn-primary" style="font-size: 0.78rem; flex-direction: column; gap: 1px; padding: 0.5rem;">
+                    <span>🎓 Faculty</span>
+                    <small style="color: rgba(255,255,255,0.88); font-weight: 600;">Vidya Devi</small>
+                </a>
+                <a href="{{ url_for('auth.demo_login', role='parent') }}" class="btn btn-sm btn-secondary" style="font-size: 0.78rem; flex-direction: column; gap: 1px; padding: 0.5rem;">
+                    <span>👨‍👩‍👧 Parent</span>
+                    <small style="color: var(--muted-text); font-weight: 600;">Venkatesh</small>
+                </a>
             </div>
         </div>
 

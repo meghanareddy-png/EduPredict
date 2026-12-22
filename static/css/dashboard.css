@@ -32,16 +32,16 @@
 }
 
 .user-avatar-circle {
-    width: 42px;
-    height: 42px;
+    width: 40px;
+    height: 40px;
     border-radius: var(--radius-full);
-    background: linear-gradient(135deg, var(--primary-purple), var(--dark-purple));
+    background: var(--primary-purple);
     color: #FFFFFF;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 700;
-    font-size: 1rem;
+    font-size: 0.95rem;
     flex-shrink: 0;
 }
 
@@ -153,16 +153,16 @@ body.dark-mode .sidebar-link.active {
 
 /* Future Score Simulator Component */
 .simulator-card {
-    background: linear-gradient(135deg, rgba(124, 58, 237, 0.05) 0%, rgba(255, 255, 255, 0.95) 100%);
-    border: 1.5px solid var(--border-purple);
-    border-radius: var(--radius-lg);
-    padding: 2rem;
-    box-shadow: var(--shadow-md);
-    margin-bottom: 2rem;
+    background: var(--card-bg);
+    border: 1px solid var(--border-purple);
+    border-radius: var(--radius-md);
+    padding: 1.6rem;
+    box-shadow: none;
+    margin-bottom: 1.5rem;
 }
 
 body.dark-mode .simulator-card {
-    background: linear-gradient(135deg, rgba(76, 29, 149, 0.2) 0%, var(--card-bg) 100%);
+    background: var(--card-bg);
 }
 
 .sim-slider-row {
@@ -321,5 +321,206 @@ body.dark-mode .edu-table tbody tr:hover {
     }
     .dashboard-main {
         padding: 1.2rem;
+    }
+}
+
+/* ============================================================================
+   UPGRADED EDUPREDICT COMPONENTS (Insights, Factors, Study Planner, Health)
+   ============================================================================ */
+.insights-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 1rem;
+}
+
+.insight-card {
+    background: var(--bg-page);
+    border: 1px solid var(--border-purple);
+    border-left: 4px solid var(--primary-purple);
+    border-radius: var(--radius-md);
+    padding: 1rem 1.15rem;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.insight-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.insight-card.severity-danger { border-left-color: var(--danger-red); }
+.insight-card.severity-warning { border-left-color: var(--warning-orange); }
+.insight-card.severity-success { border-left-color: var(--success-green); }
+
+.factor-row {
+    margin-bottom: 0.7rem;
+}
+
+.factor-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    margin-bottom: 3px;
+}
+
+.factor-track {
+    width: 100%;
+    height: 8px;
+    background: var(--border-color);
+    border-radius: var(--radius-full);
+    overflow: hidden;
+}
+
+.factor-bar {
+    height: 100%;
+    border-radius: var(--radius-full);
+    transition: width 0.35s ease;
+}
+
+.factor-bar.positive { background: linear-gradient(90deg, #16A34A, #4ADE80); }
+.factor-bar.negative { background: linear-gradient(90deg, #DC2626, #F87171); }
+.factor-bar.neutral  { background: linear-gradient(90deg, #7C3AED, #A78BFA); }
+
+.planner-task {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0.8rem 1rem;
+    background: var(--bg-page);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    margin-bottom: 0.65rem;
+    transition: border-color 0.2s ease;
+}
+
+.planner-task:hover {
+    border-color: var(--accent-purple);
+}
+
+.planner-task.completed {
+    opacity: 0.68;
+}
+
+.planner-task.completed .task-title {
+    text-decoration: line-through;
+}
+
+.demo-notice-banner {
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    color: #92400E;
+    border-radius: var(--radius-md);
+    padding: 0.65rem 1rem;
+    font-size: 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 1rem;
+}
+
+body.dark-mode .demo-notice-banner {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.35);
+    color: #FCD34D;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--muted-text);
+    font-size: 0.9rem;
+    background: var(--bg-page);
+    border: 1px dashed var(--border-purple);
+    border-radius: var(--radius-md);
+}
+
+.health-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0.3rem 0.75rem;
+    border-radius: var(--radius-full);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.health-ok { background: #ECFDF5; color: #16A34A; border: 1px solid #A7F3D0; }
+.health-err { background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA; }
+
+.two-col-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.two-col-wide {
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+@media (max-width: 960px) {
+    .two-col-grid, .two-col-wide {
+        grid-template-columns: 1fr;
+    }
+}
+
+.filter-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.sim-tag-hypothetical {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FDE68A;
+    padding: 3px 10px;
+    border-radius: var(--radius-full);
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.notification-unread {
+    border-left: 3px solid var(--primary-purple) !important;
+    background: rgba(124, 58, 237, 0.06) !important;
+}
+
+.dash-card {
+    box-shadow: none !important;
+    border-radius: var(--radius-md) !important;
+}
+
+@media (max-width: 768px) {
+    .kpi-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+    .dash-topbar {
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 480px) {
+    .kpi-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+.intervention-form-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr 2fr auto;
+    gap: 10px;
+    align-items: end;
+}
+
+@media (max-width: 900px) {
+    .intervention-form-grid {
+        grid-template-columns: 1fr;
     }
 }

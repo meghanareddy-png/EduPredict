@@ -12,7 +12,10 @@ from models.academic import Department, Semester, Subject, FacultySubject, Stude
 from models.student import Student
 from models.parent import Parent, ParentStudent
 from models.faculty import Faculty
-from models.prediction import Prediction, FacultyFeedback, Notification
+from models.prediction import (
+    Prediction, FacultyFeedback, Notification, StudyTask, ActivityLog,
+    RiskAlert, RiskIntervention
+)
 
 __all__ = [
     "db",
@@ -33,5 +36,9 @@ __all__ = [
     "Faculty",
     "Prediction",
     "FacultyFeedback",
-    "Notification"
+    "Notification",
+    "StudyTask",
+    "ActivityLog",
+    "RiskAlert",
+    "RiskIntervention"
 ]

@@ -119,12 +119,12 @@ Features Input Vector (7 Attributes)
 
 You can instantly log in with any of the following pre-configured demonstration accounts or use the **1-Click Demo Login** buttons on the login page:
 
-| Role | Username | Password | Notes |
-| :--- | :--- | :--- | :--- |
-| 🛡️ **Administrator** | `admin` | `AdminPass123!` | System settings, user directory, ML retrain |
-| 👨‍🏫 **Faculty** | `faculty_sharma` | `FacultyPass123!` | CSE Dept, marks entry, attendance management |
-| 🎓 **Student** | `student_aarav` | `StudentPass123!` | 3rd Year CSE, high performance, score simulator |
-| 👨‍👩‍👧 **Parent** | `parent_patel` | `ParentPass123!` | Linked to student Aarav Patel |
+| Role | Name | Username | Password | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| 🛡️ **Administrator** | Srinivas Reddy | `admin` | `AdminPass123!` | System settings, user directory, ML retrain |
+| 👨‍🏫 **Faculty** | Vidya Devi | `faculty_sharma` | `FacultyPass123!` | CSE Dept, marks entry, attendance management |
+| 🎓 **Student** | Sai Teja | `student_aarav` | `StudentPass123!` | 3rd Year CSE, high performance, score simulator |
+| 👨‍👩‍👧 **Parent** | Venkatesh | `parent_patel` | `ParentPass123!` | Linked to student Sai Teja |
 
 ---
 

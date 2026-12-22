@@ -37,6 +37,15 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    // Sync dark mode instantly when toggled from the unified hub shell
+    window.addEventListener("storage", function (e) {
+        if (e.key === "edupredict_theme") {
+            const isDark = e.newValue === "dark";
+            document.body.classList.toggle("dark-mode", isDark);
+            if (themeToggleBtn) themeToggleBtn.innerHTML = isDark ? "☀️" : "🌙";
+        }
+    });
+
     // 3. Auto-dismiss flash alerts after 5 seconds
     const alerts = document.querySelectorAll(".alert");
     alerts.forEach(function (alert) {

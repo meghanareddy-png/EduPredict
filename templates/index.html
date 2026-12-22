@@ -84,79 +84,6 @@
 </section>
 
 <!-- ==========================================================================
-     1-CLICK DEMO ACCESS CARDS (Effortless Evaluation for Evaluators & Users)
-     ========================================================================== -->
-<section id="demo-access" class="demo-launchers-section container">
-    <div class="section-header">
-        <span class="role-badge badge-faculty">EASY TEST DRIVE</span>
-        <h2>Explore EduPredict In 1 Click</h2>
-        <p>No typing required. Click any stakeholder role below to launch the live platform with complete real academic data.</p>
-    </div>
-
-    <div class="demo-cards-grid">
-        <!-- Faculty Demo -->
-        <div class="demo-role-card">
-            <div>
-                <span class="role-badge badge-faculty">🎓 Faculty Console</span>
-                <h3>Prof. Rajesh Sharma</h3>
-                <div class="demo-role-user">Class CSE-3A Instructor &bull; CSE Dept</div>
-                <p class="demo-role-desc">
-                    Manage student rosters, enter exam marks, log attendance, review AI early risk predictions, and export analytical reports.
-                </p>
-            </div>
-            <a href="{{ url_for('auth.demo_login', role='faculty') }}" class="btn btn-primary" style="width: 100%;">
-                ⚡ Open Faculty Dashboard
-            </a>
-        </div>
-
-        <!-- Student Demo -->
-        <div class="demo-role-card">
-            <div>
-                <span class="role-badge badge-student">📚 Student Hub</span>
-                <h3>Aarav Patel</h3>
-                <div class="demo-role-user">STU1001 &bull; 3rd Year CSE (On Track)</div>
-                <p class="demo-role-desc">
-                    Track your personal progress, inspect teacher feedback, view weak areas, and simulate future outcomes with the interactive "What If" planner.
-                </p>
-            </div>
-            <a href="{{ url_for('auth.demo_login', role='student') }}" class="btn btn-primary" style="width: 100%;">
-                ⚡ Open Student Dashboard
-            </a>
-        </div>
-
-        <!-- Parent Demo -->
-        <div class="demo-role-card">
-            <div>
-                <span class="role-badge badge-parent">👨‍👩‍👧 Parent Portal</span>
-                <h3>Suresh Patel</h3>
-                <div class="demo-role-user">Verified Father of Aarav Patel</div>
-                <p class="demo-role-desc">
-                    Monitor your child's attendance trends, review continuous marks, receive early alerts, and download official progress reports.
-                </p>
-            </div>
-            <a href="{{ url_for('auth.demo_login', role='parent') }}" class="btn btn-primary" style="width: 100%;">
-                ⚡ Open Parent Portal
-            </a>
-        </div>
-
-        <!-- Admin Demo -->
-        <div class="demo-role-card">
-            <div>
-                <span class="role-badge badge-admin">⚙️ Administrator</span>
-                <h3>System Administrator</h3>
-                <div class="demo-role-user">Root Administrative Control</div>
-                <p class="demo-role-desc">
-                    Full system administration: manage users, departments, subjects, faculty-class assignments, parent links, and ML model retraining.
-                </p>
-            </div>
-            <a href="{{ url_for('auth.demo_login', role='admin') }}" class="btn btn-primary" style="width: 100%;">
-                ⚡ Open Admin Console
-            </a>
-        </div>
-    </div>
-</section>
-
-<!-- ==========================================================================
      FEATURES SECTION (Section 3 Requirements)
      1. AI Academic Prediction
      2. Student Performance Monitoring
@@ -276,7 +203,7 @@
                 </p>
                 <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
                     <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Join EduPredict Today</a>
-                    <a href="#demo-access" class="btn btn-secondary">Try Live Demo</a>
+                    <a href="{{ url_for('auth.login', switch='1') }}" class="btn btn-secondary">Sign In</a>
                 </div>
             </div>
             <div style="background: var(--bg-page); border: 1.5px solid var(--border-purple); border-radius: 16px; padding: 2rem; text-align: center;">
@@ -304,7 +231,7 @@
         <form onsubmit="event.preventDefault(); alert('Thank you for contacting EduPredict! A representative will reach out shortly.');">
             <div class="form-group">
                 <label class="form-label">Your Name</label>
-                <input type="text" class="form-control" placeholder="e.g. Dr. Rajesh Kumar" required>
+                <input type="text" class="form-control" placeholder="e.g. Vidya Devi" required>
             </div>
             <div class="form-group">
                 <label class="form-label">Institutional Email</label>
