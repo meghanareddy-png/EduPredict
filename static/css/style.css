@@ -134,9 +134,9 @@ a:hover {
 .splash-logo {
     width: 240px;
     height: auto;
-    max-height: 140px;
+    max-height: 165px;
     object-fit: contain;
-    filter: drop-shadow(0 0 35px rgba(167, 139, 250, 0.55));
+    filter: drop-shadow(0 6px 20px rgba(15, 10, 40, 0.35)) drop-shadow(0 0 18px rgba(237, 233, 254, 0.28));
     margin-bottom: 1.2rem;
 }
 
