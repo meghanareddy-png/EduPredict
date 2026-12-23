@@ -214,3 +214,255 @@ window.openEditStudentModal = function (studentId) {
         })
         .catch(() => alert("Network error while loading student information."));
 };
+
+// Faculty 11-section panel switcher (persists via URL hash so redirects reopen the right tab)
+window.switchFacultyTab = function (sectionId, pushHash) {
+    const sections = document.querySelectorAll(".faculty-section");
+    if (!sections.length) return;
+    const validTarget = document.getElementById("sec-" + sectionId) ? sectionId : "overview";
+    sections.forEach(sec => sec.classList.toggle("active", sec.id === "sec-" + validTarget));
+    document.querySelectorAll(".dashboard-sidebar .sidebar-link[data-tab]").forEach(link => {
+        link.classList.toggle("active", link.getAttribute("data-tab") === validTarget);
+    });
+    if (pushHash !== false && history.replaceState) {
+        history.replaceState(null, "", "#" + validTarget);
+    }
+    // Trigger Chart.js resize so charts render crisply when tab becomes visible
+    if (window.Chart && Chart.instances) {
+        Object.values(Chart.instances).forEach(ch => {
+            if (ch && typeof ch.resize === "function") ch.resize();
+        });
+    }
+    const main = document.querySelector(".dashboard-main");
+    if (main) main.scrollTop = 0;
+};
+
+document.addEventListener("DOMContentLoaded", function () {
+    const sections = document.querySelectorAll(".faculty-section");
+    if (!sections.length) return;
+    const rawHash = (window.location.hash || "#overview").replace("#", "");
+    // Map legacy anchors cleanly
+    const map = { "analytics": "overview", "students-roster": "students-roster" };
+    const initial = map[rawHash] || rawHash || "overview";
+    window.switchFacultyTab(initial, false);
+
+    window.addEventListener("hashchange", function () {
+        const h = (window.location.hash || "#overview").replace("#", "");
+        window.switchFacultyTab(map[h] || h || "overview", false);
+    });
+
+    // Attendance status pill highlighting
+    document.querySelectorAll(".att-pill input[type='radio']").forEach(radio => {
+        radio.addEventListener("change", function () {
+            const grp = radio.closest(".att-status-group");
+            if (!grp) return;
+            grp.querySelectorAll(".att-pill").forEach(p => {
+                p.classList.remove("active-present", "active-absent", "active-late", "active-excused");
+            });
+            const lbl = radio.closest(".att-pill");
+            if (lbl) lbl.classList.add("active-" + radio.value.toLowerCase());
+        });
+    });
+
+    // Bulk Import drag-and-drop & file input binding
+    const dropzone = document.getElementById("bulkDropzone");
+    const fileInput = document.getElementById("bulkFileInput");
+    if (dropzone && fileInput) {
+        dropzone.addEventListener("click", () => fileInput.click());
+        dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
+        dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+        dropzone.addEventListener("drop", e => {
+            e.preventDefault();
+            dropzone.classList.remove("dragover");
+            if (e.dataTransfer.files && e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                window.previewBulkImport();
+            }
+        });
+        fileInput.addEventListener("change", () => {
+            if (fileInput.files && fileInput.files.length) window.previewBulkImport();
+        });
+    }
+});
+
+// Mark all students in daily attendance checklist
+window.markAllAttendance = function (status) {
+    document.querySelectorAll(".att-status-group input[type='radio'][value='" + status + "']").forEach(r => {
+        r.checked = true;
+        r.dispatchEvent(new Event("change"));
+    });
+};
+
+// Open Edit Mark modal
+window.openEditMarkModal = function (id, studentName, subjectLabel, examType, obtained, maxMarks, remarks) {
+    const form = document.getElementById("editMarkForm");
+    if (!form) return;
+    form.action = "/faculty/marks/" + id + "/edit";
+    const setText = (elId, txt) => { const el = document.getElementById(elId); if (el) el.textContent = txt || ""; };
+    const setVal = (elId, v) => { const el = document.getElementById(elId); if (el) el.value = v !== undefined && v !== null ? v : ""; };
+    setText("edit-mark-student-label", studentName + " • " + subjectLabel);
+    setVal("edit-mark-exam-type", examType);
+    setVal("edit-mark-obtained", obtained);
+    setVal("edit-mark-max", maxMarks);
+    setVal("edit-mark-remarks", remarks);
+    openModal("editMarkModal");
+};
+
+// Open Grade Assignment modal
+window.openGradeModal = function (asgId, title, maxMarks) {
+    const form = document.getElementById("gradeAssignmentForm");
+    if (!form) return;
+    form.action = "/faculty/assignments/" + asgId + "/grade";
+    const t = document.getElementById("grade-asg-title");
+    if (t) t.textContent = title + " (Max: " + maxMarks + ")";
+    const m = document.getElementById("grade-max-marks");
+    if (m) m.max = maxMarks;
+    openModal("gradeAssignmentModal");
+};
+
+// Open Intervention Modal prefilled for a specific student
+window.openInterventionModal = function (studentId, studentName) {
+    const sel = document.getElementById("intervention-student-select");
+    if (sel) sel.value = studentId;
+    const lbl = document.getElementById("intervention-student-label");
+    if (lbl) lbl.textContent = studentName ? ("Student: " + studentName) : "";
+    openModal("interventionModal");
+};
+
+// Bulk Import State & Handlers
+window._bulkPreviewRows = [];
+
+window._escHtml = function (str) {
+    return String(str === undefined || str === null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+};
+
+window.previewBulkImport = function () {
+    const fileInput = document.getElementById("bulkFileInput");
+    const statusEl = document.getElementById("bulkImportStatus");
+    if (!fileInput || !fileInput.files || !fileInput.files.length) {
+        if (statusEl) statusEl.innerHTML = "<div class='alert alert-warning'>Please choose an Excel (.xlsx) or CSV (.csv) file first.</div>";
+        return;
+    }
+    const fd = new FormData();
+    fd.append("file", fileInput.files[0]);
+    if (statusEl) statusEl.innerHTML = "<div class='alert alert-info'>Validating uploaded file...</div>";
+
+    fetch("/faculty/students/import/preview", { method: "POST", body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) {
+                if (statusEl) statusEl.innerHTML = "<div class='alert alert-danger'>" + window._escHtml(data.error || "Upload failed.") + "</div>";
+                return;
+            }
+            window._bulkPreviewRows = data.rows || [];
+            window.renderBulkPreview(data.total, data.valid_count, data.invalid_count);
+            if (statusEl) statusEl.innerHTML = "";
+        })
+        .catch(() => {
+            if (statusEl) statusEl.innerHTML = "<div class='alert alert-danger'>Network error while validating file.</div>";
+        });
+};
+
+window.renderBulkPreview = function (total, validCount, invalidCount) {
+    const panel = document.getElementById("bulkPreviewPanel");
+    const summary = document.getElementById("bulkPreviewSummary");
+    const tbody = document.getElementById("bulkPreviewBody");
+    if (!panel || !tbody) return;
+
+    panel.style.display = "block";
+    if (summary) {
+        summary.innerHTML =
+            "<span class='status-badge status-ontrack'>" + total + " Total</span> " +
+            "<span class='status-badge status-low'>" + validCount + " Valid</span> " +
+            "<span class='status-badge status-" + (invalidCount > 0 ? "high" : "low") + "'>" + invalidCount + " Invalid / Duplicate</span>";
+    }
+
+    const esc = window._escHtml;
+    tbody.innerHTML = window._bulkPreviewRows.map((row, idx) => {
+        const cls = row.valid ? "bulk-row-valid" : "bulk-row-invalid";
+        const errHtml = row.valid
+            ? "<span class='status-badge status-low' style='font-size:0.7rem;'>Ready</span>"
+            : "<div style='color:var(--danger-red);font-size:0.75rem;'>" + (row.errors || []).map(esc).join("<br>") + "</div>";
+        return "<tr class='" + cls + "' data-bulk-idx='" + idx + "'>" +
+            "<td>" + row.row_number + "</td>" +
+            "<td><input class='bulk-inline-input' data-field='full_name' value='" + esc(row.full_name) + "'></td>" +
+            "<td><input class='bulk-inline-input' style='min-width:90px;' data-field='student_id' value='" + esc(row.student_id) + "'></td>" +
+            "<td><input class='bulk-inline-input' style='min-width:150px;' data-field='email' value='" + esc(row.email) + "'></td>" +
+            "<td><input class='bulk-inline-input' style='min-width:75px;' data-field='department' value='" + esc(row.department) + "'></td>" +
+            "<td><input class='bulk-inline-input' style='min-width:95px;' data-field='semester' value='" + esc(row.semester) + "'></td>" +
+            "<td><input class='bulk-inline-input' style='min-width:105px;' data-field='class_grade' value='" + esc(row.class_grade) + "'></td>" +
+            "<td><input class='bulk-inline-input' style='min-width:140px;' data-field='parent_email' value='" + esc(row.parent_email) + "'></td>" +
+            "<td>" + errHtml + "</td>" +
+            "<td><button type='button' class='btn btn-secondary btn-sm' style='padding:2px 7px;color:var(--danger-red)!important;' onclick='removeBulkRow(" + idx + ")'>&times;</button></td>" +
+            "</tr>";
+    }).join("");
+};
+
+window.removeBulkRow = function (idx) {
+    window._bulkPreviewRows.splice(idx, 1);
+    const valid = window._bulkPreviewRows.filter(r => r.valid).length;
+    window.renderBulkPreview(window._bulkPreviewRows.length, valid, window._bulkPreviewRows.length - valid);
+};
+
+window.collectBulkEditedRows = function () {
+    const tbody = document.getElementById("bulkPreviewBody");
+    if (!tbody) return [];
+    const updated = [];
+    tbody.querySelectorAll("tr[data-bulk-idx]").forEach(tr => {
+        const idx = parseInt(tr.getAttribute("data-bulk-idx"), 10);
+        const base = Object.assign({}, window._bulkPreviewRows[idx] || {});
+        tr.querySelectorAll("input[data-field]").forEach(inp => {
+            const field = inp.getAttribute("data-field");
+            base[field] = inp.value.trim();
+            if (field === "department") delete base.department_id;
+            if (field === "semester") delete base.semester_id;
+        });
+        updated.push(base);
+    });
+    return updated;
+};
+
+window.commitBulkImport = function () {
+    const rows = window.collectBulkEditedRows();
+    const statusEl = document.getElementById("bulkImportStatus");
+    const btn = document.getElementById("bulkCommitBtn");
+    if (!rows.length) {
+        if (statusEl) statusEl.innerHTML = "<div class='alert alert-warning'>No rows left to import.</div>";
+        return;
+    }
+    if (btn) { btn.disabled = true; btn.textContent = "Importing..."; }
+    fetch("/faculty/students/import/commit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rows: rows })
+    })
+        .then(r => r.json())
+        .then(data => {
+            if (btn) { btn.disabled = false; btn.textContent = "Import Students"; }
+            if (!data.success) {
+                if (statusEl) statusEl.innerHTML = "<div class='alert alert-danger'>" + window._escHtml(data.error || "Import failed.") + "</div>";
+                return;
+            }
+            const esc = window._escHtml;
+            let html = "<div class='alert alert-" + (data.imported_count > 0 ? "success" : "warning") + "'>" +
+                "<b>Import Complete:</b> " + data.imported_count + " student(s) imported, " + data.failed_count + " failed.";
+            if (data.failed && data.failed.length) {
+                html += "<ul style='margin:6px 0 0 18px;font-size:0.82rem;'>" +
+                    data.failed.map(f => "<li>Row " + f.row_number + " (" + esc(f.student_id || f.full_name) + "): " + esc(f.error) + "</li>").join("") +
+                    "</ul>";
+            }
+            if (data.imported_count > 0) {
+                html += "<div style='margin-top:8px;'><a href='/faculty/dashboard#students-roster' onclick='window.location.reload();' class='btn btn-primary btn-sm'>View Updated Roster</a></div>";
+            }
+            html += "</div>";
+            if (statusEl) statusEl.innerHTML = html;
+        })
+        .catch(() => {
+            if (btn) { btn.disabled = false; btn.textContent = "Import Students"; }
+            if (statusEl) statusEl.innerHTML = "<div class='alert alert-danger'>Network error while importing students.</div>";
+        });
+};

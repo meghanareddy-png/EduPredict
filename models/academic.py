@@ -48,11 +48,14 @@ class FacultySubject(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     faculty_id = db.Column(db.Integer, db.ForeignKey("faculty.id", ondelete="CASCADE"), nullable=False)
     subject_id = db.Column(db.Integer, db.ForeignKey("subjects.id", ondelete="CASCADE"), nullable=False)
+    semester_id = db.Column(db.Integer, db.ForeignKey("semesters.id", ondelete="SET NULL"), nullable=True)
     class_grade = db.Column(db.String(50), nullable=False)
     academic_year = db.Column(db.String(20), nullable=False)
+    is_class_advisor = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     subject = db.relationship("Subject")
+    semester = db.relationship("Semester")
 
     __table_args__ = (
         db.UniqueConstraint("faculty_id", "subject_id", "class_grade", "academic_year", name="uk_faculty_assignment"),

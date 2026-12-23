@@ -34,6 +34,13 @@ def ensure_schema_migrations():
             ("roll_number", "VARCHAR(40)"),
             ("added_by_faculty_id", "INTEGER"),
         ],
+        "faculty": [
+            ("phone", "VARCHAR(30)"),
+        ],
+        "faculty_subjects": [
+            ("semester_id", "INTEGER"),
+            ("is_class_advisor", "BOOLEAN DEFAULT 0"),
+        ],
     }
 
     for tbl, cols in migrations.items():

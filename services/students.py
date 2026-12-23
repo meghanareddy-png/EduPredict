@@ -207,6 +207,7 @@ def create_student_record(form_data: dict, acting_user, faculty: Faculty = None)
                 db.session.add(FacultySubject(
                     faculty_id=faculty.id,
                     subject_id=anchor_sub.id,
+                    semester_id=sem.id,
                     class_grade=section,
                     academic_year=academic_year or "2026-2027"
                 ))

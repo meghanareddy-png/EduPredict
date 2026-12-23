@@ -23,7 +23,7 @@ AT_RISK_LEVELS = ("Medium", "High")
 
 
 def _get_assigned_faculty_users(student):
-    """Returns distinct active User records for faculty assigned to student's class."""
+    """Returns distinct active User records for faculty assigned to student's class or creator."""
     assignments = FacultySubject.query.filter_by(class_grade=student.class_grade).all()
     seen = set()
     result = []
@@ -31,6 +31,13 @@ def _get_assigned_faculty_users(student):
         fac = a.faculty
         if fac and fac.user_id and fac.user_id not in seen:
             u = db.session.get(User, fac.user_id)
+            if u and u.is_active:
+                seen.add(u.id)
+                result.append(u)
+    if student.added_by_faculty_id:
+        creator = db.session.get(Faculty, student.added_by_faculty_id)
+        if creator and creator.user_id and creator.user_id not in seen:
+            u = db.session.get(User, creator.user_id)
             if u and u.is_active:
                 seen.add(u.id)
                 result.append(u)

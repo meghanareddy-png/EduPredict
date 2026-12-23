@@ -202,7 +202,7 @@ def add_intervention():
         return redirect(request.referrer or url_for("notifications.center"))
 
     stu = db.session.get(Student, student_id)
-    if not stu or stu.class_grade not in _faculty_assigned_classes(faculty):
+    if not stu or (stu.class_grade not in _faculty_assigned_classes(faculty) and stu.added_by_faculty_id != faculty.id):
         flash("Unauthorized: student is not in your assigned classes.", "danger")
         return redirect(url_for("notifications.center"))
 

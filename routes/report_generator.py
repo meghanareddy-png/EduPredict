@@ -91,7 +91,7 @@ def _build_attendance_line_drawing(month_labels, month_pcts):
     return d
 
 
-def generate_student_pdf_report(student, analytics, marks_list, feedback_list, parent_name=None) -> io.BytesIO:
+def generate_student_pdf_report(student, analytics, marks_list, feedback_list, parent_name=None, interventions_list=None) -> io.BytesIO:
     """
     Builds a complete, formatted PDF progress report with graphs & AI insights.
     Returns an in-memory BytesIO buffer ready for send_file().
@@ -307,6 +307,22 @@ def generate_student_pdf_report(student, analytics, marks_list, feedback_list, p
             ('LEFTPADDING', (0, 0), (-1, -1), 7),
         ]))
         elements.append(fb_table)
+        elements.append(Spacer(1, 8))
+
+    # 10. Faculty Risk Intervention Notes
+    if interventions_list:
+        elements.append(Paragraph("Faculty Intervention Notes", heading_style))
+        iv_rows = [[Paragraph(f"<b>{_xml_esc(iv.faculty.full_name if iv.faculty else 'Faculty')}</b> [{_xml_esc(iv.status)}] ({iv.created_at.strftime('%b %d, %Y') if iv.created_at else ''}): {_xml_esc(iv.notes)}", normal_style)] for iv in interventions_list[:5]]
+        iv_table = Table(iv_rows, colWidths=[7.2 * inch])
+        iv_table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, -1), brand_bg),
+            ('BOX', (0, 0), (-1, -1), 1, colors.HexColor("#DDD6FE")),
+            ('INNERGRID', (0, 0), (-1, -1), 0.5, colors.HexColor("#EDE9FE")),
+            ('TOPPADDING', (0, 0), (-1, -1), 4),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+            ('LEFTPADDING', (0, 0), (-1, -1), 7),
+        ]))
+        elements.append(iv_table)
 
     elements.append(Spacer(1, 18))
     sign_table = Table([[

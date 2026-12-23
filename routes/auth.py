@@ -16,19 +16,24 @@ DEMO_ACCOUNTS = {
     "admin": "admin"
 }
 
+
+def _redirect_for_role(role: str):
+    if role == "student":
+        return redirect(url_for("student.dashboard"))
+    elif role == "parent":
+        return redirect(url_for("parent.dashboard"))
+    elif role == "faculty":
+        return redirect(url_for("faculty.dashboard"))
+    elif role == "admin":
+        return redirect(url_for("admin.dashboard"))
+    return redirect(url_for("index"))
+
+
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
     force_switch = request.args.get("switch") == "1"
     if request.method == "GET" and session.get("user_id") and not force_switch:
-        role = session.get("role")
-        if role == "student":
-            return redirect(url_for("student.dashboard"))
-        elif role == "parent":
-            return redirect(url_for("parent.dashboard"))
-        elif role == "faculty":
-            return redirect(url_for("faculty.dashboard"))
-        elif role == "admin":
-            return redirect(url_for("admin.dashboard"))
+        return _redirect_for_role(session.get("role"))
 
     if request.method == "POST":
         login_id = request.form.get("login_id", "").strip()
@@ -39,7 +44,6 @@ def login():
             flash("Please enter both username/email and password.", "danger")
             return render_template("login.html")
 
-        # Query by username or email
         user = User.query.filter(
             (User.username == login_id) | (User.email == login_id)
         ).first()
@@ -58,18 +62,12 @@ def login():
             db.session.commit()
 
             flash(f"Welcome back, {user.full_name}!", "success")
-            if user.role == "student":
-                return redirect(url_for("student.dashboard"))
-            elif user.role == "parent":
-                return redirect(url_for("parent.dashboard"))
-            elif user.role == "faculty":
-                return redirect(url_for("faculty.dashboard"))
-            elif user.role == "admin":
-                return redirect(url_for("admin.dashboard"))
+            return _redirect_for_role(user.role)
         else:
             flash("Invalid credentials. Please verify your login details.", "danger")
 
     return render_template("login.html")
+
 
 @auth_bp.route("/demo-login/<role>")
 def demo_login(role):
@@ -92,14 +90,8 @@ def demo_login(role):
     db.session.commit()
 
     flash(f"Logged in as Demo {role.title()} ({user.full_name})", "info")
-    if user.role == "student":
-        return redirect(url_for("student.dashboard"))
-    elif user.role == "parent":
-        return redirect(url_for("parent.dashboard"))
-    elif user.role == "faculty":
-        return redirect(url_for("faculty.dashboard"))
-    elif user.role == "admin":
-        return redirect(url_for("admin.dashboard"))
+    return _redirect_for_role(user.role)
+
 
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
@@ -122,16 +114,14 @@ def register():
             return render_template("register.html", departments=departments, semesters=semesters)
 
         if len(password) < 6:
-            flash("Password must be at least 6 characters.", "danger")
+            flash("Password must be at least 6 characters long.", "danger")
             return render_template("register.html", departments=departments, semesters=semesters)
 
-        # Check existing user
         if User.query.filter_by(email=email).first():
             flash("An account with this email already exists.", "danger")
             return render_template("register.html", departments=departments, semesters=semesters)
 
         username = email.split("@")[0]
-        # Ensure unique username
         base_username = username
         counter = 1
         while User.query.filter_by(username=username).first():
@@ -148,7 +138,6 @@ def register():
         db.session.add(new_user)
         db.session.flush()
 
-        # Role specific profile
         if role == "student":
             student_id = request.form.get("student_id", "").strip().upper()
             dept_id = request.form.get("department_id")
@@ -190,7 +179,6 @@ def register():
             db.session.add(parent)
             db.session.flush()
 
-            # Attempt to link student if student_id provided
             if linked_student_id:
                 stu = Student.query.filter_by(student_id=linked_student_id).first()
                 if stu:
@@ -232,6 +220,7 @@ def register():
 
     return render_template("register.html", departments=departments, semesters=semesters)
 
+
 @auth_bp.route("/logout")
 def logout():
     log_activity("LOGOUT", f"User '{session.get('username')}' signed out")
@@ -239,6 +228,7 @@ def logout():
     session.clear()
     flash("You have been signed out safely.", "info")
     return redirect(url_for("auth.login"))
+
 
 @auth_bp.route("/forgot-password", methods=["GET", "POST"])
 def forgot_password():

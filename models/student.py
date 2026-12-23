@@ -57,5 +57,6 @@ class Student(db.Model):
             "parent_name": par.full_name if par else "",
             "parent_email": par.email if par else "",
             "parent_phone": par.phone if (par and par.phone) else "",
+            "is_active": bool(self.user.is_active) if self.user else True,
             "created_at": self.created_at.strftime("%Y-%m-%d") if self.created_at else None
         }

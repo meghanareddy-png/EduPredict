@@ -4,26 +4,37 @@
 
 {% block content %}
 <div class="dashboard-layout">
-    <!-- Sidebar Navigation -->
+    <!-- 11-Section Faculty Sidebar -->
     <aside class="dashboard-sidebar">
         <div class="sidebar-user-block">
             <div class="user-avatar-circle">{{ faculty.full_name[:2].upper() }}</div>
             <div style="overflow: hidden;">
                 <div style="font-weight: 700; font-size: 0.92rem; color: var(--main-text); text-overflow: ellipsis; white-space: nowrap; overflow: hidden;">{{ faculty.full_name }}</div>
-                <div style="font-size: 0.76rem; color: var(--primary-purple); font-weight: 600;">{{ faculty.faculty_id }} &bull; {{ faculty.department.code if faculty.department else 'Faculty' }}</div>
+                <div style="font-size: 0.75rem; color: var(--primary-purple); font-weight: 600;">{{ faculty.faculty_id }} &bull; {{ faculty.department.code if faculty.department else 'Faculty' }}</div>
+                {% if advisor_classes %}
+                <div style="font-size: 0.68rem; color: var(--success-green); font-weight: 700; margin-top: 2px;">Class Advisor: {{ advisor_classes|join(', ') }}</div>
+                {% endif %}
             </div>
         </div>
 
         <ul class="sidebar-nav">
-            <li><a href="#overview" class="sidebar-link active">📊 Class Overview</a></li>
-            <li><a href="#analytics" class="sidebar-link">📈 Performance Analytics</a></li>
-            <li><a href="#students-roster" class="sidebar-link">👥 Student Roster & Risk</a></li>
-            <li><a href="#assignments" class="sidebar-link">📋 Course Assignments</a></li>
-            <li><a href="javascript:void(0)" onclick="openModal('addMarksModal')" class="sidebar-link">➕ Record Exam Marks</a></li>
-            <li><a href="javascript:void(0)" onclick="openModal('attendanceModal')" class="sidebar-link">📅 Log Attendance</a></li>
-            <li><a href="javascript:void(0)" onclick="openModal('newAssignmentModal')" class="sidebar-link">📤 Upload Assignment</a></li>
-            <li><a href="javascript:void(0)" onclick="openModal('feedbackModal')" class="sidebar-link">💬 Student Feedback</a></li>
-            <li><a href="{{ url_for('notifications.center') }}" class="sidebar-link">🔔 Risk Alerts & Interventions ({{ unread_notifications_count }})</a></li>
+            <li><a href="#overview" data-tab="overview" onclick="switchFacultyTab('overview'); return false;" class="sidebar-link active">📊 Dashboard</a></li>
+
+            <li class="sidebar-section-label">Students</li>
+            <li><a href="#students-roster" data-tab="students-roster" onclick="switchFacultyTab('students-roster'); return false;" class="sidebar-link">👥 My Students <span class="sidebar-badge">{{ all_assigned_students|length }}</span></a></li>
+            <li><a href="#add-student" data-tab="add-student" onclick="switchFacultyTab('add-student'); return false;" class="sidebar-link">➕ Add Student</a></li>
+            <li><a href="#bulk-import" data-tab="bulk-import" onclick="switchFacultyTab('bulk-import'); return false;" class="sidebar-link">📥 Bulk Import</a></li>
+
+            <li class="sidebar-section-label">Academics</li>
+            <li><a href="#attendance" data-tab="attendance" onclick="switchFacultyTab('attendance'); return false;" class="sidebar-link">📅 Attendance Management {% if low_attendance_count > 0 %}<span class="sidebar-badge danger">{{ low_attendance_count }}</span>{% endif %}</a></li>
+            <li><a href="#marks" data-tab="marks" onclick="switchFacultyTab('marks'); return false;" class="sidebar-link">📝 Marks &amp; Assessments</a></li>
+            <li><a href="#risk-monitoring" data-tab="risk-monitoring" onclick="switchFacultyTab('risk-monitoring'); return false;" class="sidebar-link">⚠️ Student Risk Monitoring {% if at_risk_count > 0 %}<span class="sidebar-badge danger">{{ at_risk_count }}</span>{% endif %}</a></li>
+            <li><a href="#assignments" data-tab="assignments" onclick="switchFacultyTab('assignments'); return false;" class="sidebar-link">📋 Assignments</a></li>
+
+            <li class="sidebar-section-label">Insights &amp; System</li>
+            <li><a href="#reports" data-tab="reports" onclick="switchFacultyTab('reports'); return false;" class="sidebar-link">📄 Academic Reports</a></li>
+            <li><a href="#notifications" data-tab="notifications" onclick="switchFacultyTab('notifications'); return false;" class="sidebar-link">🔔 Notifications {% if unread_notifications_count > 0 %}<span class="sidebar-badge">{{ unread_notifications_count }}</span>{% endif %}</a></li>
+            <li><a href="#settings" data-tab="settings" onclick="switchFacultyTab('settings'); return false;" class="sidebar-link">⚙️ Profile &amp; Settings</a></li>
         </ul>
 
         <div class="sidebar-footer">
@@ -31,15 +42,14 @@
         </div>
     </aside>
 
-    <!-- Main Content -->
+    <!-- Main Content Area -->
     <div class="dashboard-main">
-        <!-- Top Bar -->
-        <div class="dash-topbar" id="overview">
+        <!-- Global Top Bar -->
+        <div class="dash-topbar" style="margin-bottom: 1.25rem;">
             <div class="dash-greeting">
-                <h1>Faculty Console &bull; <span style="color: var(--primary-purple);">{{ 'All Classes' if selected_class == 'all' else selected_class }}</span> 🎓</h1>
-                <p>Welcome back, {{ faculty.full_name }}! Monitor cohort trends, compare subjects, and intervene early with at-risk learners.</p>
+                <h1>Faculty Console &bull; <span style="color: var(--primary-purple);">{{ 'All Assigned Classes' if selected_class == 'all' else selected_class }}</span></h1>
+                <p>Welcome back, <b>{{ faculty.full_name }}</b>. Manage students, attendance, marks, AI risk alerts, and reports in one workspace.</p>
             </div>
-
             <div class="dash-actions-row">
                 <div class="role-switcher-bar">
                     <span style="font-size: 0.72rem; color: var(--muted-text); font-weight: 700; margin: 0 8px;">VIEW AS:</span>
@@ -48,289 +58,957 @@
                     <a href="{{ url_for('auth.demo_login', role='parent') }}" class="role-pill">👨‍👩‍👧 Parent</a>
                     <a href="{{ url_for('auth.demo_login', role='admin') }}" class="role-pill">⚙️ Admin</a>
                 </div>
-                <button type="button" class="btn btn-primary btn-sm" onclick="openModal('addMarksModal')">➕ Add Marks</button>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="openModal('attendanceModal')">📅 Log Attendance</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="switchFacultyTab('add-student')">+ Add Student</button>
             </div>
         </div>
 
-        <!-- KPI Statistics Cards -->
-        <div class="kpi-grid">
-            <div class="kpi-card">
-                <div class="kpi-label">STUDENTS IN VIEW</div>
-                <div class="kpi-value">{{ total_students }}</div>
-                <div class="kpi-subtext">Filtered cohort size</div>
-            </div>
-            <div class="kpi-card">
-                <div class="kpi-label">ASSIGNED SUBJECTS</div>
-                <div class="kpi-value">{{ total_subjects }}</div>
-                <div class="kpi-subtext">Teaching curriculum</div>
-            </div>
-            <div class="kpi-card">
-                <div class="kpi-label">CLASS AVG PREDICTION</div>
-                <div class="kpi-value" style="color: var(--primary-purple);">{{ avg_class_perf }}%</div>
-                <div class="kpi-subtext">ML projected avg</div>
-            </div>
-            <div class="kpi-card">
-                <div class="kpi-label">AVG ATTENDANCE</div>
-                <div class="kpi-value" style="color: {% if avg_class_att >= 75 %}var(--success-green){% else %}var(--danger-red){% endif %};">{{ avg_class_att }}%</div>
-                <div class="kpi-subtext">Cohort average</div>
-            </div>
-            <div class="kpi-card">
-                <div class="kpi-label">LOW ATTENDANCE</div>
-                <div class="kpi-value" style="color: {% if low_attendance_count > 0 %}var(--danger-red){% else %}var(--success-green){% endif %};">{{ low_attendance_count }}</div>
-                <div class="kpi-subtext">Below 75% benchmark</div>
-            </div>
-            <div class="kpi-card">
-                <div class="kpi-label">STUDENTS AT RISK</div>
-                <div class="kpi-value" style="color: {% if at_risk_count > 0 %}var(--warning-orange){% else %}var(--success-green){% endif %};">{{ at_risk_count }}</div>
-                <div class="kpi-subtext">Medium or High priority</div>
-            </div>
-        </div>
-
-        <!-- Multi-Dimensional Filter Bar (Department, Semester, Class, Subject, Risk) -->
-        <div class="dash-card" style="padding: 1rem 1.25rem;">
-            <form method="GET" action="{{ url_for('faculty.dashboard') }}" class="filter-grid">
-                <select name="department_id" class="form-control" style="width: auto; padding: 0.42rem 0.7rem; font-size: 0.84rem;" onchange="this.form.submit()">
-                    <option value="all" {% if selected_dept == 'all' %}selected{% endif %}>All Departments</option>
-                    {% for d in all_departments %}
-                        <option value="{{ d.id }}" {% if selected_dept == d.id|string %}selected{% endif %}>{{ d.code }} - {{ d.name }}</option>
-                    {% endfor %}
-                </select>
-                <select name="semester_id" class="form-control" style="width: auto; padding: 0.42rem 0.7rem; font-size: 0.84rem;" onchange="this.form.submit()">
-                    <option value="all" {% if selected_sem == 'all' %}selected{% endif %}>All Semesters</option>
-                    {% for s in all_semesters %}
-                        <option value="{{ s.id }}" {% if selected_sem == s.id|string %}selected{% endif %}>{{ s.name }}</option>
-                    {% endfor %}
-                </select>
-                <select name="class_grade" class="form-control" style="width: auto; padding: 0.42rem 0.7rem; font-size: 0.84rem;" onchange="this.form.submit()">
-                    <option value="all" {% if selected_class == 'all' %}selected{% endif %}>All Assigned Classes</option>
-                    {% for c in assigned_classes %}
-                        <option value="{{ c }}" {% if selected_class == c %}selected{% endif %}>{{ c }}</option>
-                    {% endfor %}
-                </select>
-                <select name="subject_id" class="form-control" style="width: auto; padding: 0.42rem 0.7rem; font-size: 0.84rem;" onchange="this.form.submit()">
-                    <option value="all" {% if selected_subject == 'all' %}selected{% endif %}>All Subjects</option>
-                    {% for sub in assigned_subjects %}
-                        <option value="{{ sub.id }}" {% if selected_subject == sub.id|string %}selected{% endif %}>{{ sub.code }} - {{ sub.name }}</option>
-                    {% endfor %}
-                </select>
-                <select name="risk" class="form-control" style="width: auto; padding: 0.42rem 0.7rem; font-size: 0.84rem;" onchange="this.form.submit()">
-                    <option value="all" {% if risk_filter == 'all' %}selected{% endif %}>All Risk Levels</option>
-                    <option value="low" {% if risk_filter == 'low' %}selected{% endif %}>🟢 Low Risk</option>
-                    <option value="medium" {% if risk_filter == 'medium' %}selected{% endif %}>🟡 Medium Risk</option>
-                    <option value="high" {% if risk_filter == 'high' %}selected{% endif %}>🔴 High Risk</option>
-                </select>
-                <a href="{{ url_for('faculty.dashboard') }}" class="btn btn-secondary btn-sm">Reset Filters</a>
-            </form>
-        </div>
-
-        <!-- Class-Wise & Subject-Wise Analytics Charts -->
-        <div class="two-col-wide" id="analytics">
-            <div class="dash-card" style="margin-bottom: 0;">
-                <h3 style="font-size: 1.15rem; margin-bottom: 0.9rem;">📊 Student Comparison: Internal Avg vs ML Predicted Score</h3>
-                {% if class_chart_names %}
-                    <div style="height: 255px;"><canvas id="classComparisonChart"></canvas></div>
-                {% else %}
-                    <div class="empty-state">No students match the selected filters.</div>
-                {% endif %}
-            </div>
-
-            <div class="dash-card" style="margin-bottom: 0;">
-                <h3 style="font-size: 1.15rem; margin-bottom: 0.9rem;">📚 Subject-Wise Class Average</h3>
-                {% if subject_chart_labels %}
-                    <div style="height: 255px;"><canvas id="facultySubjectChart"></canvas></div>
-                {% else %}
-                    <div class="empty-state">No subject marks logged for this cohort yet.</div>
-                {% endif %}
-            </div>
-        </div>
-
-        <!-- Student Performance Roster -->
-        <div class="dash-card" id="students-roster">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 1.1rem;">
-                <div>
-                    <h3 style="font-size: 1.25rem;">👥 Student List &amp; AI Risk Management</h3>
-                    <p style="color: var(--muted-text); font-size: 0.85rem;">Add, view, edit, delete, search, sort, and manage your assigned students.</p>
+        <!-- ================================================================ -->
+        <!-- SECTION 1: DASHBOARD ANALYTICS OVERVIEW                          -->
+        <!-- ================================================================ -->
+        <section id="sec-overview" class="faculty-section active">
+            <!-- KPI Cards -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">ASSIGNED STUDENTS</div>
+                    <div class="kpi-value">{{ total_students }}</div>
+                    <div class="kpi-subtext">In current cohort view</div>
                 </div>
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <input type="text" id="table-search-input" class="form-control" placeholder="Search ID, name, dept..." value="{{ search_query }}" style="width: 220px; padding: 0.44rem 0.8rem; font-size: 0.85rem;">
-                    <button type="button" class="btn btn-primary btn-sm" onclick="openModal('addStudentModal')">+ Add Student</button>
+                <div class="kpi-card">
+                    <div class="kpi-label">LOW ATTENDANCE</div>
+                    <div class="kpi-value" style="color: {% if low_attendance_count > 0 %}var(--danger-red){% else %}var(--success-green){% endif %};">{{ low_attendance_count }}</div>
+                    <div class="kpi-subtext">Below 75% benchmark</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">AVG CLASS PERFORMANCE</div>
+                    <div class="kpi-value" style="color: var(--primary-purple);">{{ avg_class_perf }}%</div>
+                    <div class="kpi-subtext">ML projected avg</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">STUDENTS AT RISK</div>
+                    <div class="kpi-value" style="color: {% if at_risk_count > 0 %}var(--warning-orange){% else %}var(--success-green){% endif %};">{{ at_risk_count }}</div>
+                    <div class="kpi-subtext">Medium or High risk</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">AVG ATTENDANCE</div>
+                    <div class="kpi-value" style="color: {% if avg_class_att >= 75 %}var(--success-green){% else %}var(--danger-red){% endif %};">{{ avg_class_att }}%</div>
+                    <div class="kpi-subtext">Cohort attendance rate</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">ASSIGNED SUBJECTS</div>
+                    <div class="kpi-value">{{ total_subjects }}</div>
+                    <div class="kpi-subtext">{{ assigned_classes|length }} section(s)</div>
                 </div>
             </div>
 
-            <div class="table-responsive">
-                <table class="edu-table searchable-table sortable-table">
-                    <thead>
-                        <tr>
-                            <th data-sort-col="0">Student ID <span class="sort-indicator">↕</span></th>
-                            <th data-sort-col="1">Student Name <span class="sort-indicator">↕</span></th>
-                            <th data-sort-col="2">Department <span class="sort-indicator">↕</span></th>
-                            <th data-sort-col="3">Semester <span class="sort-indicator">↕</span></th>
-                            <th data-sort-col="4">Section <span class="sort-indicator">↕</span></th>
-                            <th data-sort-col="5" data-sort-type="num">Attendance <span class="sort-indicator">↕</span></th>
-                            <th data-sort-col="6" data-sort-type="num">Academic Performance <span class="sort-indicator">↕</span></th>
-                            <th data-sort-col="7">AI Risk Level <span class="sort-indicator">↕</span></th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for item in student_data %}
-                            {% set s = item.student %}
-                            {% set an = item.analytics %}
+            <!-- Cohort Filter Bar -->
+            <div class="dash-card" style="padding: 0.9rem 1.2rem; margin-bottom: 1.25rem;">
+                <form method="GET" action="{{ url_for('faculty.dashboard') }}" class="filter-grid">
+                    <select name="department_id" class="form-control" style="width: auto; padding: 0.42rem 0.7rem; font-size: 0.84rem;" onchange="this.form.submit()">
+                        <option value="all" {% if selected_dept == 'all' %}selected{% endif %}>All Departments</option>
+                        {% for d in all_departments %}
+                            <option value="{{ d.id }}" {% if selected_dept == d.id|string %}selected{% endif %}>{{ d.code }} - {{ d.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="semester_id" class="form-control" style="width: auto; padding: 0.42rem 0.7rem; font-size: 0.84rem;" onchange="this.form.submit()">
+                        <option value="all" {% if selected_sem == 'all' %}selected{% endif %}>All Semesters</option>
+                        {% for s in all_semesters %}
+                            <option value="{{ s.id }}" {% if selected_sem == s.id|string %}selected{% endif %}>{{ s.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="class_grade" class="form-control" style="width: auto; padding: 0.42rem 0.7rem; font-size: 0.84rem;" onchange="this.form.submit()">
+                        <option value="all" {% if selected_class == 'all' %}selected{% endif %}>All Assigned Sections</option>
+                        {% for c in assigned_classes %}
+                            <option value="{{ c }}" {% if selected_class == c %}selected{% endif %}>{{ c }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="subject_id" class="form-control" style="width: auto; padding: 0.42rem 0.7rem; font-size: 0.84rem;" onchange="this.form.submit()">
+                        <option value="all" {% if selected_subject == 'all' %}selected{% endif %}>All Subjects</option>
+                        {% for sub in assigned_subjects %}
+                            <option value="{{ sub.id }}" {% if selected_subject == sub.id|string %}selected{% endif %}>{{ sub.code }} - {{ sub.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="risk" class="form-control" style="width: auto; padding: 0.42rem 0.7rem; font-size: 0.84rem;" onchange="this.form.submit()">
+                        <option value="all" {% if risk_filter == 'all' %}selected{% endif %}>All Risk Levels</option>
+                        <option value="low" {% if risk_filter == 'low' %}selected{% endif %}>Low Risk</option>
+                        <option value="medium" {% if risk_filter == 'medium' %}selected{% endif %}>Medium Risk</option>
+                        <option value="high" {% if risk_filter == 'high' %}selected{% endif %}>High Risk</option>
+                    </select>
+                    <a href="{{ url_for('faculty.dashboard') }}" class="btn btn-secondary btn-sm">Reset Filters</a>
+                </form>
+            </div>
+
+            <!-- Charts Row 1 -->
+            <div class="two-col-wide">
+                <div class="dash-card" style="margin-bottom: 0;">
+                    <h3 style="font-size: 1.08rem; margin-bottom: 0.85rem;">Internal Avg vs ML Predicted Score</h3>
+                    {% if class_chart_names %}
+                        <div class="chart-box-sm"><canvas id="classComparisonChart"></canvas></div>
+                    {% else %}
+                        <div class="empty-state">No students match the selected filters.</div>
+                    {% endif %}
+                </div>
+                <div class="dash-card" style="margin-bottom: 0;">
+                    <h3 style="font-size: 1.08rem; margin-bottom: 0.85rem;">AI Risk Distribution</h3>
+                    <div class="chart-box-sm"><canvas id="facultyRiskChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Charts Row 2 -->
+            <div class="two-col-grid">
+                <div class="dash-card" style="margin-bottom: 0;">
+                    <h3 style="font-size: 1.08rem; margin-bottom: 0.85rem;">Attendance Trend (Monthly)</h3>
+                    {% if att_month_labels %}
+                        <div class="chart-box-sm"><canvas id="facultyAttendanceTrendChart"></canvas></div>
+                    {% else %}
+                        <div class="empty-state">Log daily attendance to view monthly trends.</div>
+                    {% endif %}
+                </div>
+                <div class="dash-card" style="margin-bottom: 0;">
+                    <h3 style="font-size: 1.08rem; margin-bottom: 0.85rem;">Subject &amp; Department Performance</h3>
+                    {% if subject_chart_labels %}
+                        <div class="chart-box-sm"><canvas id="facultySubjectChart"></canvas></div>
+                    {% elif dept_chart_labels %}
+                        <div class="chart-box-sm"><canvas id="facultyDeptChart"></canvas></div>
+                    {% else %}
+                        <div class="empty-state">Record marks to view subject-wise averages.</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if dept_chart_labels and subject_chart_labels %}
+            <div class="dash-card">
+                <h3 style="font-size: 1.08rem; margin-bottom: 0.85rem;">Department-Wise Predicted Performance</h3>
+                <div style="height: 220px; position: relative;"><canvas id="facultyDeptChart"></canvas></div>
+            </div>
+            {% endif %}
+
+            <!-- Quick Actions -->
+            <div class="dash-card" style="margin-bottom: 0;">
+                <h3 style="font-size: 1.05rem; margin-bottom: 0.8rem;">Quick Actions</h3>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="switchFacultyTab('add-student')">+ Add Student</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="switchFacultyTab('bulk-import')">📥 Bulk Import (Excel/CSV)</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="switchFacultyTab('attendance')">📅 Mark Daily Attendance</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="switchFacultyTab('marks')">📝 Enter Marks</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="switchFacultyTab('risk-monitoring')">⚠️ Review At-Risk Students</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="openModal('feedbackModal')">💬 Give Feedback</button>
+                    <a href="{{ url_for('faculty.download_cohort_excel') }}" class="btn btn-secondary btn-sm">📊 Export Cohort Excel</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- SECTION 2: MY STUDENTS (CRUD, Toggle Active, Search, Sort)       -->
+        <!-- ================================================================ -->
+        <section id="sec-students-roster" class="faculty-section">
+            <div class="dash-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 1.1rem;">
+                    <div>
+                        <h3 style="font-size: 1.25rem;">My Students ({{ student_data|length }})</h3>
+                        <p style="color: var(--muted-text); font-size: 0.85rem;">Search, sort, filter, view, edit, activate/deactivate, or remove your assigned students.</p>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <input type="text" id="table-search-input" class="form-control" placeholder="Search ID, name, email, roll..." value="{{ search_query }}" style="width: 220px; padding: 0.42rem 0.75rem; font-size: 0.84rem;">
+                        <form method="GET" action="{{ url_for('faculty.dashboard') }}" style="display: flex; gap: 6px; margin: 0;">
+                            <input type="hidden" name="department_id" value="{{ selected_dept }}">
+                            <input type="hidden" name="semester_id" value="{{ selected_sem }}">
+                            <input type="hidden" name="class_grade" value="{{ selected_class }}">
+                            <select name="status" class="form-control" style="width: auto; padding: 0.42rem 0.65rem; font-size: 0.83rem;" onchange="this.form.action='{{ url_for('faculty.dashboard') }}#students-roster'; this.form.submit();">
+                                <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Status</option>
+                                <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                                <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+                            </select>
+                            <select name="risk" class="form-control" style="width: auto; padding: 0.42rem 0.65rem; font-size: 0.83rem;" onchange="this.form.action='{{ url_for('faculty.dashboard') }}#students-roster'; this.form.submit();">
+                                <option value="all" {% if risk_filter == 'all' %}selected{% endif %}>All Risk</option>
+                                <option value="low" {% if risk_filter == 'low' %}selected{% endif %}>Low</option>
+                                <option value="medium" {% if risk_filter == 'medium' %}selected{% endif %}>Medium</option>
+                                <option value="high" {% if risk_filter == 'high' %}selected{% endif %}>High</option>
+                            </select>
+                        </form>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="switchFacultyTab('add-student')">+ Add Student</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="switchFacultyTab('bulk-import')">Bulk Import</button>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="edu-table searchable-table sortable-table">
+                        <thead>
                             <tr>
-                                <td><b>{{ s.student_id }}</b>{% if s.roll_number %}<div style="font-size: 0.72rem; color: var(--muted-text);">Roll: {{ s.roll_number }}</div>{% endif %}</td>
+                                <th data-sort-col="0">Student ID <span class="sort-indicator">↕</span></th>
+                                <th data-sort-col="1">Student Name <span class="sort-indicator">↕</span></th>
+                                <th data-sort-col="2">Dept / Sem <span class="sort-indicator">↕</span></th>
+                                <th data-sort-col="3">Section <span class="sort-indicator">↕</span></th>
+                                <th data-sort-col="4" data-sort-type="num">Attendance <span class="sort-indicator">↕</span></th>
+                                <th data-sort-col="5" data-sort-type="num">Performance <span class="sort-indicator">↕</span></th>
+                                <th data-sort-col="6">AI Risk <span class="sort-indicator">↕</span></th>
+                                <th data-sort-col="7">Account <span class="sort-indicator">↕</span></th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in student_data %}
+                                {% set s = item.student %}
+                                {% set an = item.analytics %}
+                                {% set par = s.primary_parent() %}
+                                <tr>
+                                    <td><b>{{ s.student_id }}</b>{% if s.roll_number %}<div style="font-size: 0.72rem; color: var(--muted-text);">Roll: {{ s.roll_number }}</div>{% endif %}</td>
+                                    <td>
+                                        <b>{{ s.full_name }}</b>
+                                        <div style="font-size: 0.74rem; color: var(--muted-text);">{{ s.email }}</div>
+                                        {% if par %}<div style="font-size: 0.71rem; color: var(--primary-purple);">Parent: {{ par.full_name }}</div>{% endif %}
+                                    </td>
+                                    <td>{{ s.department.code if s.department else '—' }}<div style="font-size: 0.73rem; color: var(--muted-text);">{{ s.semester.name if s.semester else '—' }}</div></td>
+                                    <td><span class="role-badge badge-faculty" style="margin:0;">{{ s.class_grade }}</span></td>
+                                    <td data-sort-val="{{ an.attendance_pct if an.has_attendance else -1 }}">
+                                        <b style="color: {% if not an.has_attendance %}var(--muted-text){% elif an.attendance_pct >= 75 %}var(--success-green){% else %}var(--danger-red){% endif %};">
+                                            {% if an.has_attendance %}{{ an.attendance_pct }}%{% else %}N/A{% endif %}
+                                        </b>
+                                    </td>
+                                    <td data-sort-val="{{ an.avg_internal_pct if an.has_marks else -1 }}">
+                                        <b>{% if an.has_marks %}{{ an.avg_internal_pct }}%{% else %}N/A{% endif %}</b>
+                                        <div style="font-size: 0.72rem; color: var(--primary-purple); font-weight: 700;">Pred: {{ an.predicted_score }}%</div>
+                                    </td>
+                                    <td><span class="status-badge status-{{ an.risk_level.lower() }}">{{ an.risk_level.upper() }}</span></td>
+                                    <td>
+                                        {% if item.is_active %}
+                                            <span class="status-badge status-low" style="font-size: 0.7rem;">Active</span>
+                                        {% else %}
+                                            <span class="status-badge status-high" style="font-size: 0.7rem;">Inactive</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div style="display: flex; gap: 4px; flex-wrap: nowrap;">
+                                            <button type="button" class="btn btn-secondary btn-sm" style="padding: 0.26rem 0.45rem;" onclick="openStudentProfile('{{ s.id }}', '/faculty')" title="View Profile">View</button>
+                                            <button type="button" class="btn btn-secondary btn-sm" style="padding: 0.26rem 0.45rem;" onclick="openEditStudentModal('{{ s.id }}')" title="Edit Student">Edit</button>
+                                            <form method="POST" action="{{ url_for('faculty.toggle_student_status', student_id=s.id) }}" style="margin:0;">
+                                                <button type="submit" class="btn btn-secondary btn-sm" style="padding: 0.26rem 0.45rem;" title="Activate/Deactivate">{{ 'Disable' if item.is_active else 'Enable' }}</button>
+                                            </form>
+                                            <a href="{{ url_for('faculty.download_student_report', student_id=s.id) }}" class="btn btn-secondary btn-sm" style="padding: 0.26rem 0.45rem;" title="PDF Report">PDF</a>
+                                            <form method="POST" action="{{ url_for('faculty.delete_student', student_id=s.id) }}" style="margin:0;" onsubmit="return confirm('Delete student {{ s.full_name }} ({{ s.student_id }})? This removes their academic records.');">
+                                                <button type="submit" class="btn btn-secondary btn-sm" style="padding: 0.26rem 0.45rem; color: var(--danger-red) !important;" title="Delete Student">Del</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="9" style="text-align: center; color: var(--muted-text); padding: 1.5rem;">No students found. Add one using <b>Add Student</b> or <b>Bulk Import</b>.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- SECTION 3: ADD STUDENT (Dedicated 12-Field Form)                 -->
+        <!-- ================================================================ -->
+        <section id="sec-add-student" class="faculty-section">
+            <div class="dash-card" style="max-width: 860px;">
+                <h3 style="font-size: 1.25rem; margin-bottom: 0.3rem;">Add New Student</h3>
+                <p style="font-size: 0.86rem; color: var(--muted-text); margin-bottom: 1.3rem;">
+                    Creates the student account, enrolls matching curriculum subjects, associates them with you, and links their parent account.
+                </p>
+
+                <form method="POST" action="{{ url_for('faculty.add_student') }}">
+                    <b style="font-size: 0.84rem; color: var(--dark-purple); text-transform: uppercase; letter-spacing: 0.04em; display: block; margin-bottom: 0.7rem;">Student Information</b>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Student Name *</label>
+                            <input type="text" name="full_name" class="form-control" placeholder="e.g. Kavya Reddy" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Student ID *</label>
+                            <input type="text" name="student_id" class="form-control" placeholder="e.g. STU1004" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Email Address *</label>
+                            <input type="email" name="email" class="form-control" placeholder="student@university.edu" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Phone Number</label>
+                            <input type="text" name="phone" class="form-control" placeholder="+91 98765 00000">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Department *</label>
+                            <select name="department_id" class="form-control" required>
+                                {% for d in all_departments %}<option value="{{ d.id }}">{{ d.code }} — {{ d.name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Academic Year *</label>
+                            <input type="text" name="academic_year" class="form-control" value="2026-2027" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Semester *</label>
+                            <select name="semester_id" class="form-control" required>
+                                {% for s in all_semesters %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Section / Class *</label>
+                            <input type="text" name="class_grade" class="form-control" value="{{ assigned_classes[0] if assigned_classes else 'Class CSE-3A' }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Roll Number</label>
+                            <input type="text" name="roll_number" class="form-control" placeholder="e.g. 23CSE042">
+                        </div>
+                    </div>
+
+                    <div style="border-top: 1px solid var(--border-color); padding-top: 1rem; margin-top: 0.6rem;">
+                        <b style="font-size: 0.84rem; color: var(--dark-purple); text-transform: uppercase; letter-spacing: 0.04em; display: block; margin-bottom: 0.7rem;">Parent / Guardian Details (Creates Verified Link)</b>
+                        <div class="form-grid-3">
+                            <div class="form-group">
+                                <label class="form-label">Parent Name</label>
+                                <input type="text" name="parent_name" class="form-control" placeholder="e.g. Ramesh Reddy">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Parent Email</label>
+                                <input type="email" name="parent_email" class="form-control" placeholder="parent@family.org">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Parent Phone Number</label>
+                                <input type="text" name="parent_phone" class="form-control" placeholder="+91 98765 11111">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 0.8rem;">
+                        <button type="button" class="btn btn-secondary" onclick="switchFacultyTab('students-roster')">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Student</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- SECTION 4: BULK STUDENT IMPORT (Excel .xlsx & CSV)               -->
+        <!-- ================================================================ -->
+        <section id="sec-bulk-import" class="faculty-section">
+            <div class="dash-card">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 1.1rem;">
+                    <div>
+                        <h3 style="font-size: 1.25rem;">Bulk Student Import (Excel &amp; CSV)</h3>
+                        <p style="font-size: 0.85rem; color: var(--muted-text);">Download the sample template, upload your filled file, fix any invalid cells inline, and import all valid rows at once.</p>
+                    </div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <a href="{{ url_for('faculty.download_import_template', format='xlsx') }}" class="btn btn-secondary btn-sm">⬇ Download Excel Template (.xlsx)</a>
+                        <a href="{{ url_for('faculty.download_import_template', format='csv') }}" class="btn btn-secondary btn-sm">⬇ Download CSV Template</a>
+                    </div>
+                </div>
+
+                <div id="bulkDropzone" class="bulk-dropzone">
+                    <div style="font-size: 2rem; margin-bottom: 0.4rem;">📥</div>
+                    <b style="font-size: 1rem; color: var(--dark-purple);">Drop an Excel (.xlsx) or CSV (.csv) file here, or click to browse</b>
+                    <p style="font-size: 0.82rem; color: var(--muted-text); margin-top: 4px;">Columns validated automatically &bull; Detects duplicates inside file and database &bull; Max 500 students per batch</p>
+                    <input type="file" id="bulkFileInput" accept=".xlsx,.csv" style="display: none;">
+                </div>
+
+                <div id="bulkImportStatus" style="margin-top: 1rem;"></div>
+
+                <div id="bulkPreviewPanel" style="display: none; margin-top: 1.2rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 0.8rem;">
+                        <div id="bulkPreviewSummary"></div>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="previewBulkImport()">Re-Upload File</button>
+                            <button type="button" id="bulkCommitBtn" class="btn btn-primary btn-sm" onclick="commitBulkImport()">Import Students</button>
+                        </div>
+                    </div>
+                    <p style="font-size: 0.78rem; color: var(--muted-text); margin-bottom: 0.6rem;">Tip: You can edit any invalid or duplicate field directly in the preview table before clicking <b>Import Students</b>.</p>
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                        <table class="edu-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Student Name</th>
+                                    <th>Student ID</th>
+                                    <th>Email</th>
+                                    <th>Dept</th>
+                                    <th>Semester</th>
+                                    <th>Section</th>
+                                    <th>Parent Email</th>
+                                    <th>Validation</th>
+                                    <th>Remove</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bulkPreviewBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- SECTION 5: ATTENDANCE MANAGEMENT                                 -->
+        <!-- ================================================================ -->
+        <section id="sec-attendance" class="faculty-section">
+            <div class="dash-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 1rem;">
+                    <div>
+                        <h3 style="font-size: 1.25rem;">Daily Attendance Checklist</h3>
+                        <p style="font-size: 0.85rem; color: var(--muted-text);">Mark attendance for all students at once. Records feed directly into ML predictions and alert students/parents below 75%.</p>
+                    </div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <a href="{{ url_for('faculty.export_attendance_report', format='xlsx') }}" class="btn btn-secondary btn-sm">⬇ Attendance Excel</a>
+                        <a href="{{ url_for('faculty.export_attendance_report', format='csv') }}" class="btn btn-secondary btn-sm">⬇ Attendance CSV</a>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="openModal('attendanceModal')">+ Single Entry</button>
+                    </div>
+                </div>
+
+                <form method="POST" action="{{ url_for('faculty.bulk_attendance') }}">
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 1rem;">
+                        <div>
+                            <label class="form-label" style="font-size: 0.78rem;">Date</label>
+                            <input type="date" name="att_date" value="{{ selected_att_date }}" class="form-control" style="padding: 0.42rem 0.7rem;" required>
+                        </div>
+                        <div>
+                            <label class="form-label" style="font-size: 0.78rem;">Subject</label>
+                            <select name="subject_id" class="form-control" style="padding: 0.42rem 0.7rem;" required>
+                                {% for sub in assigned_subjects %}
+                                    <option value="{{ sub.id }}">{{ sub.code }} — {{ sub.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="markAllAttendance('Present')">Mark All Present</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="markAllAttendance('Absent')">Mark All Absent</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Save Daily Attendance</button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="edu-table">
+                            <thead>
+                                <tr><th>Student ID</th><th>Student Name</th><th>Section</th><th>Current %</th><th>Status</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for item in student_data %}
+                                    {% set s = item.student %}
+                                    {% set an = item.analytics %}
+                                    <tr>
+                                        <td><b>{{ s.student_id }}</b></td>
+                                        <td><b>{{ s.full_name }}</b></td>
+                                        <td>{{ s.class_grade }}</td>
+                                        <td>
+                                            <b style="color: {% if not an.has_attendance %}var(--muted-text){% elif an.attendance_pct >= 75 %}var(--success-green){% else %}var(--danger-red){% endif %};">
+                                                {% if an.has_attendance %}{{ an.attendance_pct }}% ({{ an.attended_sessions }}/{{ an.total_sessions }}){% else %}No Data{% endif %}
+                                            </b>
+                                        </td>
+                                        <td>
+                                            <div class="att-status-group">
+                                                {% for opt in ['Present', 'Absent', 'Late', 'Excused'] %}
+                                                <label class="att-pill {% if opt == 'Present' %}active-present{% endif %}">
+                                                    <input type="radio" name="status_{{ s.id }}" value="{{ opt }}" {% if opt == 'Present' %}checked{% endif %}> {{ opt }}
+                                                </label>
+                                                {% endfor %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% else %}
+                                    <tr><td colspan="5" style="text-align: center; color: var(--muted-text);">No assigned students available.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </form>
+            </div>
+
+            <div class="two-col-grid">
+                <div class="dash-card" style="margin-bottom: 0;">
+                    <h3 style="font-size: 1.08rem; margin-bottom: 0.75rem;">Low Attendance Alerts (&lt; 75%)</h3>
+                    <div class="table-responsive">
+                        <table class="edu-table">
+                            <thead><tr><th>Student</th><th>Section</th><th>Attended</th><th>%</th></tr></thead>
+                            <tbody>
+                                {% for item in low_attendance_students %}
+                                <tr>
+                                    <td><b>{{ item.student.full_name }}</b><div style="font-size: 0.72rem; color: var(--muted-text);">{{ item.student.student_id }}</div></td>
+                                    <td>{{ item.student.class_grade }}</td>
+                                    <td>{{ item.analytics.attended_sessions }}/{{ item.analytics.total_sessions }}</td>
+                                    <td><span class="status-badge status-high">{{ item.analytics.attendance_pct }}%</span></td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="4" style="text-align: center; color: var(--success-green);">All students meet the 75% attendance requirement!</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="dash-card" style="margin-bottom: 0;">
+                    <h3 style="font-size: 1.08rem; margin-bottom: 0.75rem;">Monthly Attendance Report</h3>
+                    <div class="table-responsive">
+                        <table class="edu-table">
+                            <thead><tr><th>Month</th><th>Attended</th><th>Total</th><th>Rate</th></tr></thead>
+                            <tbody>
+                                {% for row in monthly_att_rows %}
+                                <tr>
+                                    <td><b>{{ row.month }}</b></td>
+                                    <td>{{ row.attended }}</td>
+                                    <td>{{ row.total }}</td>
+                                    <td><b style="color: {% if row.pct >= 75 %}var(--success-green){% else %}var(--danger-red){% endif %};">{{ row.pct }}%</b></td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="4" style="text-align: center; color: var(--muted-text);">No monthly data recorded yet.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dash-card" style="margin-bottom: 0;">
+                <h3 style="font-size: 1.08rem; margin-bottom: 0.75rem;">Recent Attendance Records (Inline Update)</h3>
+                <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                    <table class="edu-table">
+                        <thead><tr><th>Date</th><th>Student</th><th>Subject</th><th>Status</th><th>Update</th></tr></thead>
+                        <tbody>
+                            {% for a in recent_attendance %}
+                            <tr>
+                                <td>{{ a.date.strftime('%Y-%m-%d') if a.date else '—' }}</td>
+                                <td><b>{{ a.student.full_name if a.student else '' }}</b> <small style="color: var(--muted-text);">({{ a.student.student_id if a.student else '' }})</small></td>
+                                <td>{{ a.subject.code if a.subject else '—' }}</td>
+                                <td><span class="status-badge status-{% if a.status in ['Present', 'Late'] %}low{% else %}high{% endif %}" style="font-size: 0.72rem;">{{ a.status }}</span></td>
                                 <td>
-                                    <b>{{ s.full_name }}</b>
-                                    <div style="font-size: 0.74rem; color: var(--muted-text);">{{ s.email }}</div>
-                                </td>
-                                <td>{{ s.department.code if s.department else '—' }}</td>
-                                <td>{{ s.semester.name if s.semester else '—' }}</td>
-                                <td><span class="role-badge badge-faculty" style="margin:0;">{{ s.class_grade }}</span></td>
-                                <td data-sort-val="{{ an.attendance_pct if an.has_attendance else -1 }}">
-                                    <b style="color: {% if not an.has_attendance %}var(--muted-text){% elif an.attendance_pct >= 75 %}var(--success-green){% else %}var(--danger-red){% endif %};">
-                                        {% if an.has_attendance %}{{ an.attendance_pct }}%{% else %}N/A{% endif %}
-                                    </b>
-                                </td>
-                                <td data-sort-val="{{ an.avg_internal_pct if an.has_marks else -1 }}">
-                                    <b>{% if an.has_marks %}{{ an.avg_internal_pct }}%{% else %}N/A{% endif %}</b>
-                                    <div style="font-size: 0.72rem; color: var(--primary-purple); font-weight: 700;">Pred: {{ an.predicted_score }}%</div>
-                                </td>
-                                <td><span class="status-badge status-{{ an.risk_level.lower() }}">{{ an.risk_level.upper() }}</span></td>
-                                <td>
-                                    <div style="display: flex; gap: 4px; flex-wrap: nowrap;">
-                                        <button type="button" class="btn btn-secondary btn-sm" style="padding: 0.3rem 0.5rem;" onclick="openStudentProfile('{{ s.id }}', '/faculty')" title="View Details">View</button>
-                                        <button type="button" class="btn btn-secondary btn-sm" style="padding: 0.3rem 0.5rem;" onclick="openEditStudentModal('{{ s.id }}')" title="Edit Student">Edit</button>
-                                        <button type="button" class="btn btn-secondary btn-sm" style="padding: 0.3rem 0.5rem;" onclick="setQuickMarkStudent('{{ s.id }}'); openModal('addMarksModal');" title="Update Marks">Marks</button>
-                                        <a href="{{ url_for('faculty.download_student_report', student_id=s.id) }}" class="btn btn-secondary btn-sm" style="padding: 0.3rem 0.5rem;" title="PDF Report">PDF</a>
-                                        <form method="POST" action="{{ url_for('faculty.delete_student', student_id=s.id) }}" style="margin:0;" onsubmit="return confirm('Delete student {{ s.full_name }} ({{ s.student_id }})? This also removes their academic records.');">
-                                            <button type="submit" class="btn btn-secondary btn-sm" style="padding: 0.3rem 0.5rem; color: var(--danger-red) !important;" title="Delete Student">Del</button>
-                                        </form>
-                                    </div>
+                                    <form method="POST" action="{{ url_for('faculty.edit_attendance', att_id=a.id) }}" style="display: flex; gap: 5px; margin: 0;">
+                                        <select name="status" class="form-control" style="padding: 0.2rem 0.45rem; font-size: 0.76rem; width: auto;">
+                                            {% for opt in ['Present', 'Absent', 'Late', 'Excused'] %}
+                                            <option value="{{ opt }}" {% if a.status == opt %}selected{% endif %}>{{ opt }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit" class="btn btn-secondary btn-sm" style="padding: 0.2rem 0.5rem;">Save</button>
+                                    </form>
                                 </td>
                             </tr>
-                        {% else %}
-                            <tr><td colspan="9" style="text-align: center; color: var(--muted-text); padding: 1.5rem;">No students match your filter criteria. Click <b>+ Add Student</b> above to add one.</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                            {% else %}
+                            <tr><td colspan="5" style="text-align: center; color: var(--muted-text);">No attendance entries logged yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             </div>
-        </div>
+        </section>
 
-        <!-- Assignments Section -->
-        <div class="dash-card" id="assignments">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                <h3 style="font-size: 1.15rem;">📋 Uploaded Coursework Assignments</h3>
-                <button type="button" class="btn btn-primary btn-sm" onclick="openModal('newAssignmentModal')">➕ Post New Assignment</button>
+        <!-- ================================================================ -->
+        <!-- SECTION 6: MARKS & ASSESSMENTS (Add, Edit, Delete, Sem History)  -->
+        <!-- ================================================================ -->
+        <section id="sec-marks" class="faculty-section">
+            <div class="dash-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 1rem;">
+                    <div>
+                        <h3 style="font-size: 1.25rem;">Marks &amp; Assessments</h3>
+                        <p style="font-size: 0.85rem; color: var(--muted-text);">Enter and edit Internal, Midterm, Practical, Assignment, and Semester examination results.</p>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="openModal('addMarksModal')">+ Enter Marks</button>
+                </div>
+
+                <form method="POST" action="{{ url_for('faculty.add_marks') }}" style="background: var(--bg-page); border: 1px solid var(--border-purple); border-radius: 10px; padding: 1rem; margin-bottom: 1.2rem;">
+                    <div class="form-grid-3">
+                        <div class="form-group" style="margin-bottom: 0.5rem;">
+                            <label class="form-label">Student *</label>
+                            <select name="student_id" class="form-control" required>
+                                {% for s in all_assigned_students %}
+                                    <option value="{{ s.id }}">{{ s.full_name }} ({{ s.student_id }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0.5rem;">
+                            <label class="form-label">Subject *</label>
+                            <select name="subject_id" class="form-control" required>
+                                {% for sub in assigned_subjects %}
+                                    <option value="{{ sub.id }}">{{ sub.code }} — {{ sub.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0.5rem;">
+                            <label class="form-label">Exam Type *</label>
+                            <select name="exam_type" class="form-control">
+                                <option value="Internal 1">Internal Examination 1</option>
+                                <option value="Internal 2">Internal Examination 2</option>
+                                <option value="Midterm">Midterm Examination</option>
+                                <option value="Practical">Practical Examination</option>
+                                <option value="Assignment">Assignment Marks</option>
+                                <option value="Semester Final">Semester Examination</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label">Marks Obtained *</label>
+                            <input type="number" step="0.5" min="0" name="marks_obtained" class="form-control" placeholder="e.g. 42" required>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label">Max Marks *</label>
+                            <input type="number" step="0.5" min="1" name="max_marks" class="form-control" value="50" required>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0; display: flex; align-items: end; gap: 8px;">
+                            <div style="flex: 1;">
+                                <label class="form-label">Remarks</label>
+                                <input type="text" name="remarks" class="form-control" placeholder="Optional note">
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm" style="height: 40px;">Save</button>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="edu-table sortable-table">
+                        <thead>
+                            <tr><th>Date</th><th>Student</th><th>Subject</th><th>Exam Type</th><th>Marks</th><th>%</th><th>Remarks</th><th>Actions</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for m in recent_marks %}
+                                {% set pct = ((m.marks_obtained|float / m.max_marks|float) * 100) if m.max_marks|float > 0 else 0 %}
+                                <tr>
+                                    <td style="white-space: nowrap;">{{ m.exam_date.strftime('%Y-%m-%d') if m.exam_date else '—' }}</td>
+                                    <td><b>{{ m.student.full_name if m.student else '—' }}</b><div style="font-size: 0.72rem; color: var(--muted-text);">{{ m.student.student_id if m.student else '' }}</div></td>
+                                    <td><b>{{ m.subject.code if m.subject else '—' }}</b></td>
+                                    <td>{{ m.exam_type }}</td>
+                                    <td>{{ m.marks_obtained }} / {{ m.max_marks }}</td>
+                                    <td><b style="color: {% if pct >= 75 %}var(--success-green){% elif pct >= 55 %}var(--warning-orange){% else %}var(--danger-red){% endif %};">{{ "%.1f"|format(pct) }}%</b></td>
+                                    <td style="font-size: 0.8rem; color: var(--muted-text);">{{ m.remarks or '—' }}</td>
+                                    <td>
+                                        <div style="display: flex; gap: 4px;">
+                                            <button type="button" class="btn btn-secondary btn-sm" style="padding: 0.22rem 0.45rem;"
+                                                onclick="openEditMarkModal('{{ m.id }}', '{{ m.student.full_name|e if m.student else '' }}', '{{ m.subject.code|e if m.subject else '' }}', '{{ m.exam_type|e }}', '{{ m.marks_obtained }}', '{{ m.max_marks }}', '{{ (m.remarks or '')|e }}')">Edit</button>
+                                            <form method="POST" action="{{ url_for('faculty.delete_mark', mark_id=m.id) }}" style="margin:0;" onsubmit="return confirm('Delete this mark entry?');">
+                                                <button type="submit" class="btn btn-secondary btn-sm" style="padding: 0.22rem 0.45rem; color: var(--danger-red) !important;">Del</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="8" style="text-align: center; color: var(--muted-text);">No marks recorded yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             </div>
-            <div class="table-responsive">
-                <table class="edu-table">
-                    <thead>
-                        <tr><th>Subject</th><th>Title</th><th>Class</th><th>Due Date</th><th>Max Marks</th><th>Submissions</th></tr>
-                    </thead>
-                    <tbody>
-                        {% for asg in faculty_assignments %}
-                        <tr>
-                            <td><b>{{ asg.subject.code }}</b> - {{ asg.subject.name }}</td>
-                            <td><b>{{ asg.title }}</b></td>
-                            <td><span class="role-badge badge-faculty">{{ asg.class_grade }}</span></td>
-                            <td>{{ asg.due_date.strftime('%b %d, %Y') }}</td>
-                            <td>{{ asg.max_marks }}</td>
-                            <td><b>{{ asg.submissions.count() }}</b> received</td>
-                        </tr>
-                        {% else %}
-                        <tr><td colspan="6" style="text-align: center; color: var(--muted-text);">No assignments posted yet.</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+
+            <div class="dash-card" style="margin-bottom: 0;">
+                <h3 style="font-size: 1.08rem; margin-bottom: 0.75rem;">Semester-Wise Academic History</h3>
+                <div class="table-responsive">
+                    <table class="edu-table">
+                        <thead><tr><th>Semester</th><th>Students Evaluated</th><th>Assessments Logged</th><th>Average Score %</th></tr></thead>
+                        <tbody>
+                            {% for row in semester_summary_rows %}
+                            <tr>
+                                <td><b>{{ row.semester }}</b></td>
+                                <td>{{ row.students }}</td>
+                                <td>{{ row.assessments }}</td>
+                                <td><b style="color: var(--primary-purple);">{{ row.avg_pct }}%</b></td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" style="text-align: center; color: var(--muted-text);">Semester averages appear once exam marks are entered.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             </div>
-        </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- SECTION 7: STUDENT RISK MONITORING & INTERVENTIONS               -->
+        <!-- ================================================================ -->
+        <section id="sec-risk-monitoring" class="faculty-section">
+            <div class="dash-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 1rem;">
+                    <div>
+                        <h3 style="font-size: 1.25rem;">AI Student Risk Monitoring</h3>
+                        <p style="font-size: 0.85rem; color: var(--muted-text);">Powered by the trained EduPredict ML model (Low / Medium / High Risk). Track reasons, previous assessments, and intervention notes.</p>
+                    </div>
+                    <span class="status-badge status-high">{{ at_risk_count }} At-Risk Flagged</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="edu-table sortable-table">
+                        <thead>
+                            <tr>
+                                <th>Student Name</th>
+                                <th>Student ID</th>
+                                <th>Attendance</th>
+                                <th>Academic Perf.</th>
+                                <th>Predicted Score</th>
+                                <th>AI Risk</th>
+                                <th>Last Assessment</th>
+                                <th>Key Reasons</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in student_data %}
+                                {% set s = item.student %}
+                                {% set an = item.analytics %}
+                                <tr>
+                                    <td><b>{{ s.full_name }}</b><div style="font-size: 0.72rem; color: var(--muted-text);">{{ s.class_grade }}</div></td>
+                                    <td><b>{{ s.student_id }}</b></td>
+                                    <td>{% if an.has_attendance %}{{ an.attendance_pct }}%{% else %}N/A{% endif %}</td>
+                                    <td>{% if an.has_marks %}{{ an.avg_internal_pct }}%{% else %}N/A{% endif %}</td>
+                                    <td><b style="color: var(--primary-purple);">{{ an.predicted_score }}%</b></td>
+                                    <td><span class="status-badge status-{{ an.risk_level.lower() }}">{{ an.risk_level }} Risk</span></td>
+                                    <td style="font-size: 0.8rem; white-space: nowrap;">{{ item.last_assessment }}</td>
+                                    <td style="font-size: 0.78rem; max-width: 210px; color: var(--muted-text);">{{ an.weak_areas }}</td>
+                                    <td>
+                                        <div style="display: flex; gap: 4px;">
+                                            <button type="button" class="btn btn-secondary btn-sm" style="padding: 0.25rem 0.5rem;" onclick="openStudentProfile('{{ s.id }}', '/faculty')">History</button>
+                                            <button type="button" class="btn btn-primary btn-sm" style="padding: 0.25rem 0.5rem;" onclick="openInterventionModal('{{ s.id }}', '{{ s.full_name|e }}')">+ Note</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="9" style="text-align: center; color: var(--muted-text);">No students currently assigned.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="dash-card" style="margin-bottom: 0;">
+                <h3 style="font-size: 1.1rem; margin-bottom: 0.8rem;">Intervention Notes &amp; Follow-Up Log</h3>
+                <form method="POST" action="{{ url_for('notifications.add_intervention') }}" class="intervention-form-grid" style="margin-bottom: 1rem;">
+                    <div>
+                        <label class="form-label" style="font-size: 0.78rem;">Student</label>
+                        <select name="student_id" class="form-control" required>
+                            {% for s in all_assigned_students %}<option value="{{ s.id }}">{{ s.full_name }} ({{ s.student_id }})</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label" style="font-size: 0.78rem;">Status</label>
+                        <select name="status" class="form-control">
+                            <option value="Pending">Pending</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Resolved">Resolved</option>
+                            <option value="Escalated">Escalated</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label" style="font-size: 0.78rem;">Intervention Note</label>
+                        <input type="text" name="notes" class="form-control" placeholder="e.g. Scheduled counseling &amp; Algorithms revision" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm" style="height: 40px;">Save Note</button>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="edu-table">
+                        <thead><tr><th>Date</th><th>Student</th><th>Status</th><th>Notes</th></tr></thead>
+                        <tbody>
+                            {% for iv in all_interventions %}
+                            <tr>
+                                <td style="white-space: nowrap; font-size: 0.8rem;">{{ iv.created_at.strftime('%b %d, %Y %H:%M') if iv.created_at else '' }}</td>
+                                <td><b>{{ iv.student.full_name if iv.student else '—' }}</b></td>
+                                <td><span class="status-badge status-{% if iv.status == 'Resolved' %}low{% elif iv.status == 'Escalated' %}high{% else %}medium{% endif %}">{{ iv.status }}</span></td>
+                                <td style="font-size: 0.85rem;">{{ iv.notes }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" style="text-align: center; color: var(--muted-text);">No intervention notes recorded yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- SECTION 8: ASSIGNMENTS                                           -->
+        <!-- ================================================================ -->
+        <section id="sec-assignments" class="faculty-section">
+            <div class="dash-card" style="margin-bottom: 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <div>
+                        <h3 style="font-size: 1.25rem;">Assignments &amp; Grading</h3>
+                        <p style="font-size: 0.85rem; color: var(--muted-text);">Publish coursework and record student submission grades.</p>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="openModal('newAssignmentModal')">+ Upload Assignment</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="edu-table">
+                        <thead>
+                            <tr><th>Subject</th><th>Title</th><th>Section</th><th>Due Date</th><th>Max Marks</th><th>Submissions</th><th>Actions</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for asg in faculty_assignments %}
+                            <tr>
+                                <td><b>{{ asg.subject.code }}</b> — {{ asg.subject.name }}</td>
+                                <td><b>{{ asg.title }}</b></td>
+                                <td><span class="role-badge badge-faculty">{{ asg.class_grade }}</span></td>
+                                <td>{{ asg.due_date.strftime('%b %d, %Y') }}</td>
+                                <td>{{ asg.max_marks }}</td>
+                                <td><b>{{ asg.submissions.count() }}</b> received</td>
+                                <td><button type="button" class="btn btn-secondary btn-sm" onclick="openGradeModal('{{ asg.id }}', '{{ asg.title|e }}', '{{ asg.max_marks }}')">Record Grade</button></td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="7" style="text-align: center; color: var(--muted-text);">No assignments posted yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- SECTION 9: ACADEMIC REPORTS (PDF & Excel)                        -->
+        <!-- ================================================================ -->
+        <section id="sec-reports" class="faculty-section">
+            <div class="dash-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 1rem;">
+                    <div>
+                        <h3 style="font-size: 1.25rem;">Academic Reports (PDF &amp; Excel)</h3>
+                        <p style="font-size: 0.85rem; color: var(--muted-text);">Download detailed student or cohort reports with attendance, marks, AI predictions, risk levels, and faculty interventions.</p>
+                    </div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <a href="{{ url_for('faculty.download_cohort_excel') }}" class="btn btn-primary btn-sm">⬇ Full Cohort Report (.xlsx)</a>
+                        <a href="{{ url_for('faculty.export_attendance_report', format='xlsx') }}" class="btn btn-secondary btn-sm">⬇ Attendance Report (.xlsx)</a>
+                        <a href="{{ url_for('faculty.export_attendance_report', format='csv') }}" class="btn btn-secondary btn-sm">⬇ Attendance (.csv)</a>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="edu-table">
+                        <thead>
+                            <tr><th>Student ID</th><th>Student Name</th><th>Section</th><th>Attendance</th><th>Internal Avg</th><th>Predicted</th><th>Risk</th><th>Downloads</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for item in student_data %}
+                                {% set s = item.student %}
+                                {% set an = item.analytics %}
+                                <tr>
+                                    <td><b>{{ s.student_id }}</b></td>
+                                    <td><b>{{ s.full_name }}</b></td>
+                                    <td>{{ s.class_grade }}</td>
+                                    <td>{% if an.has_attendance %}{{ an.attendance_pct }}%{% else %}N/A{% endif %}</td>
+                                    <td>{% if an.has_marks %}{{ an.avg_internal_pct }}%{% else %}N/A{% endif %}</td>
+                                    <td><b style="color: var(--primary-purple);">{{ an.predicted_score }}%</b></td>
+                                    <td><span class="status-badge status-{{ an.risk_level.lower() }}">{{ an.risk_level }}</span></td>
+                                    <td>
+                                        <div style="display: flex; gap: 6px;">
+                                            <a href="{{ url_for('faculty.download_student_report', student_id=s.id) }}" class="btn btn-secondary btn-sm">📄 PDF</a>
+                                            <a href="{{ url_for('faculty.download_student_excel', student_id=s.id) }}" class="btn btn-secondary btn-sm">📊 Excel</a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="8" style="text-align: center; color: var(--muted-text);">No students available for reports yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- SECTION 10: NOTIFICATIONS (Centralized Risk Alerts)              -->
+        <!-- ================================================================ -->
+        <section id="sec-notifications" class="faculty-section">
+            <div class="dash-card" style="margin-bottom: 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 1rem;">
+                    <div>
+                        <h3 style="font-size: 1.25rem;">Notifications &amp; Centralized Risk Alerts</h3>
+                        <p style="font-size: 0.85rem; color: var(--muted-text);">Automatic alerts triggered for your assigned students when the ML engine detects Medium or High risk.</p>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <form method="POST" action="{{ url_for('notifications.mark_all_read_form') }}" style="margin: 0;">
+                            <button type="submit" class="btn btn-secondary btn-sm">Mark All Read</button>
+                        </form>
+                        <a href="{{ url_for('notifications.center') }}" class="btn btn-primary btn-sm">Open Alert Center</a>
+                    </div>
+                </div>
+
+                {% for n in faculty_notifications %}
+                <div class="planner-task {% if not n.is_read %}notification-unread{% endif %}" style="align-items: flex-start;">
+                    <div style="flex: 1;">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <b>{{ n.title }}</b>
+                            {% if n.risk_level %}<span class="status-badge status-{{ n.risk_level.lower() }}" style="font-size: 0.7rem;">{{ n.risk_level }} Risk</span>{% endif %}
+                            {% if n.student %}<span class="role-badge badge-faculty" style="margin:0; font-size: 0.7rem;">{{ n.student.full_name }}</span>{% endif %}
+                        </div>
+                        <p style="font-size: 0.86rem; color: var(--main-text); margin: 4px 0;">{{ n.message }}</p>
+                        {% if n.reasons %}<div style="font-size: 0.78rem; color: var(--muted-text);"><b>Factors:</b> {{ n.reasons }}</div>{% endif %}
+                        <div style="font-size: 0.74rem; color: var(--muted-text); margin-top: 3px;">{{ n.created_at.strftime('%b %d, %Y %H:%M') if n.created_at else '' }}</div>
+                    </div>
+                    {% if not n.is_read %}
+                    <form method="POST" action="{{ url_for('notifications.mark_read_form', notif_id=n.id) }}" style="margin: 0;">
+                        <button type="submit" class="btn btn-secondary btn-sm">Mark Read</button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="empty-state">You have no notifications yet.</div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- SECTION 11: PROFILE & SETTINGS                                   -->
+        <!-- ================================================================ -->
+        <section id="sec-settings" class="faculty-section">
+            <div class="two-col-grid">
+                <div class="dash-card" style="margin-bottom: 0;">
+                    <h3 style="font-size: 1.2rem; margin-bottom: 1rem;">Faculty Profile &amp; Account Settings</h3>
+                    <form method="POST" action="{{ url_for('faculty.update_profile') }}">
+                        <div class="form-group">
+                            <label class="form-label">Full Name</label>
+                            <input type="text" name="full_name" class="form-control" value="{{ faculty.full_name }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Email Address</label>
+                            <input type="email" class="form-control" value="{{ faculty.email }}" disabled>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Phone Number</label>
+                            <input type="text" name="phone" class="form-control" value="{{ faculty.phone or '' }}" placeholder="+91 98765 00000">
+                        </div>
+                        <div style="border-top: 1px solid var(--border-color); margin-top: 1rem; padding-top: 1rem;">
+                            <b style="font-size: 0.84rem; color: var(--dark-purple); display: block; margin-bottom: 0.65rem;">Change Password (Optional)</b>
+                            <div class="form-group"><label class="form-label">Current Password</label><input type="password" name="current_password" class="form-control" autocomplete="current-password"></div>
+                            <div class="form-grid-2">
+                                <div class="form-group"><label class="form-label">New Password</label><input type="password" name="new_password" class="form-control" autocomplete="new-password"></div>
+                                <div class="form-group"><label class="form-label">Confirm Password</label><input type="password" name="confirm_password" class="form-control" autocomplete="new-password"></div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">Save Profile Settings</button>
+                    </form>
+                </div>
+
+                <div class="dash-card" style="margin-bottom: 0;">
+                    <h3 style="font-size: 1.2rem; margin-bottom: 1rem;">Assigned Classes &amp; Subjects</h3>
+                    <div class="profile-meta-grid" style="margin-bottom: 1rem;">
+                        <div class="profile-meta-item"><small>Faculty ID</small><b>{{ faculty.faculty_id }}</b></div>
+                        <div class="profile-meta-item"><small>Department</small><b>{{ faculty.department.name if faculty.department else '—' }}</b></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="edu-table">
+                            <thead><tr><th>Subject</th><th>Section</th><th>Semester</th><th>Role</th></tr></thead>
+                            <tbody>
+                                {% for a in faculty_assignments_meta %}
+                                <tr>
+                                    <td><b>{{ a.subject.code if a.subject else '—' }}</b><div style="font-size: 0.74rem; color: var(--muted-text);">{{ a.subject.name if a.subject else '' }}</div></td>
+                                    <td>{{ a.class_grade }}</td>
+                                    <td>{{ a.semester.name if a.semester else 'All' }}</td>
+                                    <td>{% if a.is_class_advisor %}<span class="status-badge status-low">Class Advisor</span>{% else %}<span style="font-size: 0.78rem; color: var(--muted-text);">Subject Faculty</span>{% endif %}</td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="4" style="text-align: center; color: var(--muted-text);">No subject assignments configured yet. Contact Admin.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
     </div>
 </div>
 
-<!-- Add Student Modal (All 12 Fields) -->
-<div id="addStudentModal" class="modal-backdrop">
-    <div class="modal-box" style="max-width: 680px;">
-        <button type="button" class="modal-close-btn" onclick="closeModal('addStudentModal')">&times;</button>
-        <h3 style="margin-bottom: 0.35rem;">Add New Student</h3>
-        <p style="font-size: 0.84rem; color: var(--muted-text); margin-bottom: 1.1rem;">Saves student profile, enrolls subjects, associates with you, and links the parent account automatically.</p>
-        <form method="POST" action="{{ url_for('faculty.add_student') }}">
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem;">
-                <div class="form-group" style="margin-bottom: 0.7rem;">
-                    <label class="form-label">Student Name *</label>
-                    <input type="text" name="full_name" class="form-control" placeholder="e.g. Kavya Reddy" required>
-                </div>
-                <div class="form-group" style="margin-bottom: 0.7rem;">
-                    <label class="form-label">Student ID *</label>
-                    <input type="text" name="student_id" class="form-control" placeholder="e.g. STU1004" required>
-                </div>
-                <div class="form-group" style="margin-bottom: 0.7rem;">
-                    <label class="form-label">Email *</label>
-                    <input type="email" name="email" class="form-control" placeholder="student@university.edu" required>
-                </div>
-                <div class="form-group" style="margin-bottom: 0.7rem;">
-                    <label class="form-label">Phone Number</label>
-                    <input type="text" name="phone" class="form-control" placeholder="+91 98765 00000">
-                </div>
-                <div class="form-group" style="margin-bottom: 0.7rem;">
-                    <label class="form-label">Department *</label>
-                    <select name="department_id" class="form-control" required>
-                        {% for d in all_departments %}<option value="{{ d.id }}">{{ d.code }} — {{ d.name }}</option>{% endfor %}
-                    </select>
-                </div>
-                <div class="form-group" style="margin-bottom: 0.7rem;">
-                    <label class="form-label">Academic Year *</label>
-                    <input type="text" name="academic_year" class="form-control" value="2026-2027" required>
-                </div>
-                <div class="form-group" style="margin-bottom: 0.7rem;">
-                    <label class="form-label">Semester *</label>
-                    <select name="semester_id" class="form-control" required>
-                        {% for s in all_semesters %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
-                    </select>
-                </div>
-                <div class="form-group" style="margin-bottom: 0.7rem;">
-                    <label class="form-label">Section / Class *</label>
-                    <input type="text" name="class_grade" class="form-control" value="{{ assigned_classes[0] if assigned_classes else 'Class CSE-3A' }}" required>
-                </div>
-                <div class="form-group" style="margin-bottom: 0.7rem; grid-column: span 2;">
-                    <label class="form-label">Roll Number</label>
-                    <input type="text" name="roll_number" class="form-control" placeholder="e.g. 23CSE042">
-                </div>
-            </div>
-
-            <div style="border-top: 1px solid var(--border-color); padding-top: 0.9rem; margin-top: 0.4rem;">
-                <b style="font-size: 0.85rem; color: var(--dark-purple); display: block; margin-bottom: 0.65rem;">Parent / Guardian Details (Optional — creates verified link)</b>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem;">
-                    <div class="form-group" style="margin-bottom: 0.7rem;">
-                        <label class="form-label">Parent Name</label>
-                        <input type="text" name="parent_name" class="form-control" placeholder="e.g. Ramesh Reddy">
-                    </div>
-                    <div class="form-group" style="margin-bottom: 0.7rem;">
-                        <label class="form-label">Parent Phone Number</label>
-                        <input type="text" name="parent_phone" class="form-control" placeholder="+91 98765 11111">
-                    </div>
-                    <div class="form-group" style="margin-bottom: 0.7rem; grid-column: span 2;">
-                        <label class="form-label">Parent Email</label>
-                        <input type="email" name="parent_email" class="form-control" placeholder="parent@family.org">
-                    </div>
-                </div>
-            </div>
-
-            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 1rem;">
-                <button type="button" class="btn btn-secondary" onclick="closeModal('addStudentModal')">Cancel</button>
-                <button type="submit" class="btn btn-primary">Save Student</button>
-            </div>
-        </form>
+<!-- ====================================================================== -->
+<!-- MODALS                                                                 -->
+<!-- ====================================================================== -->
+<div id="studentProfileModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width: 740px;">
+        <button type="button" class="modal-close-btn" onclick="closeModal('studentProfileModal')">&times;</button>
+        <div id="studentProfileBody"></div>
     </div>
 </div>
 
-<!-- Edit Student Modal -->
 <div id="editStudentModal" class="modal-backdrop">
     <div class="modal-box" style="max-width: 680px;">
         <button type="button" class="modal-close-btn" onclick="closeModal('editStudentModal')">&times;</button>
         <h3 style="margin-bottom: 0.35rem;">Edit Student Information</h3>
-        <p style="font-size: 0.84rem; color: var(--muted-text); margin-bottom: 1.1rem;">Update student details, academic placement, and linked parent contact information.</p>
         <form id="editStudentForm" method="POST" action="">
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem;">
+            <div class="form-grid-2">
                 <div class="form-group" style="margin-bottom: 0.7rem;"><label class="form-label">Student Name *</label><input type="text" id="edit-full-name" name="full_name" class="form-control" required></div>
                 <div class="form-group" style="margin-bottom: 0.7rem;"><label class="form-label">Student ID *</label><input type="text" id="edit-student-id" name="student_id" class="form-control" required></div>
                 <div class="form-group" style="margin-bottom: 0.7rem;"><label class="form-label">Email *</label><input type="email" id="edit-email" name="email" class="form-control" required></div>
@@ -341,15 +1019,15 @@
                 <div class="form-group" style="margin-bottom: 0.7rem;"><label class="form-label">Section / Class *</label><input type="text" id="edit-class-grade" name="class_grade" class="form-control" required></div>
                 <div class="form-group" style="margin-bottom: 0.7rem; grid-column: span 2;"><label class="form-label">Roll Number</label><input type="text" id="edit-roll-number" name="roll_number" class="form-control"></div>
             </div>
-            <div style="border-top: 1px solid var(--border-color); padding-top: 0.9rem; margin-top: 0.4rem;">
-                <b style="font-size: 0.85rem; color: var(--dark-purple); display: block; margin-bottom: 0.65rem;">Parent / Guardian Details</b>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem;">
-                    <div class="form-group" style="margin-bottom: 0.7rem;"><label class="form-label">Parent Name</label><input type="text" id="edit-parent-name" name="parent_name" class="form-control"></div>
-                    <div class="form-group" style="margin-bottom: 0.7rem;"><label class="form-label">Parent Phone Number</label><input type="text" id="edit-parent-phone" name="parent_phone" class="form-control"></div>
-                    <div class="form-group" style="margin-bottom: 0.7rem; grid-column: span 2;"><label class="form-label">Parent Email</label><input type="email" id="edit-parent-email" name="parent_email" class="form-control"></div>
+            <div style="border-top: 1px solid var(--border-color); padding-top: 0.85rem; margin-top: 0.4rem;">
+                <b style="font-size: 0.84rem; color: var(--dark-purple); display: block; margin-bottom: 0.6rem;">Parent / Guardian Details</b>
+                <div class="form-grid-3">
+                    <div class="form-group" style="margin-bottom: 0.6rem;"><label class="form-label">Parent Name</label><input type="text" id="edit-parent-name" name="parent_name" class="form-control"></div>
+                    <div class="form-group" style="margin-bottom: 0.6rem;"><label class="form-label">Parent Email</label><input type="email" id="edit-parent-email" name="parent_email" class="form-control"></div>
+                    <div class="form-group" style="margin-bottom: 0.6rem;"><label class="form-label">Parent Phone</label><input type="text" id="edit-parent-phone" name="parent_phone" class="form-control"></div>
                 </div>
             </div>
-            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 1rem;">
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 0.8rem;">
                 <button type="button" class="btn btn-secondary" onclick="closeModal('editStudentModal')">Cancel</button>
                 <button type="submit" class="btn btn-primary">Save Changes</button>
             </div>
@@ -357,62 +1035,37 @@
     </div>
 </div>
 
-<!-- MODALS -->
-<div id="studentProfileModal" class="modal-backdrop">
-    <div class="modal-box" style="max-width: 720px;">
-        <button type="button" class="modal-close-btn" onclick="closeModal('studentProfileModal')">&times;</button>
-        <div id="studentProfileBody"></div>
-    </div>
-</div>
-
 <div id="addMarksModal" class="modal-backdrop">
     <div class="modal-box">
         <button type="button" class="modal-close-btn" onclick="closeModal('addMarksModal')">&times;</button>
-        <h3 style="margin-bottom: 0.4rem;">Record Student Examination Marks</h3>
-        <p style="font-size: 0.85rem; color: var(--muted-text); margin-bottom: 1.2rem;">Saves marks, preserves Prediction History, and notifies parents if risk flags trigger.</p>
+        <h3 style="margin-bottom: 0.4rem;">Record Examination Marks</h3>
         <form method="POST" action="{{ url_for('faculty.add_marks') }}">
-            <div class="form-group">
-                <label class="form-label">Select Student *</label>
-                <select name="student_id" id="mark-student-select" class="form-control" required>
-                    {% for s in all_assigned_students %}
-                        <option value="{{ s.id }}">{{ s.full_name }} ({{ s.student_id }} - {{ s.class_grade }})</option>
-                    {% endfor %}
-                </select>
+            <div class="form-group"><label class="form-label">Student *</label><select name="student_id" id="mark-student-select" class="form-control" required>{% for s in all_assigned_students %}<option value="{{ s.id }}">{{ s.full_name }} ({{ s.student_id }})</option>{% endfor %}</select></div>
+            <div class="form-group"><label class="form-label">Subject *</label><select name="subject_id" class="form-control" required>{% for sub in assigned_subjects %}<option value="{{ sub.id }}">{{ sub.code }} — {{ sub.name }}</option>{% endfor %}</select></div>
+            <div class="form-grid-2">
+                <div class="form-group"><label class="form-label">Exam Type</label><select name="exam_type" class="form-control"><option value="Internal 1">Internal 1</option><option value="Internal 2">Internal 2</option><option value="Midterm">Midterm</option><option value="Practical">Practical</option><option value="Assignment">Assignment</option><option value="Semester Final">Semester Final</option></select></div>
+                <div class="form-group"><label class="form-label">Marks Obtained *</label><input type="number" step="0.5" min="0" name="marks_obtained" class="form-control" required></div>
             </div>
-            <div class="form-group">
-                <label class="form-label">Subject *</label>
-                <select name="subject_id" class="form-control" required>
-                    {% for sub in assigned_subjects %}<option value="{{ sub.id }}">{{ sub.code }} - {{ sub.name }}</option>{% endfor %}
-                </select>
+            <div class="form-group"><label class="form-label">Max Marks *</label><input type="number" step="0.5" min="1" name="max_marks" class="form-control" value="50" required></div>
+            <div class="form-group"><label class="form-label">Remarks</label><input type="text" name="remarks" class="form-control"></div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px;"><button type="button" class="btn btn-secondary" onclick="closeModal('addMarksModal')">Cancel</button><button type="submit" class="btn btn-primary">Save Marks</button></div>
+        </form>
+    </div>
+</div>
+
+<div id="editMarkModal" class="modal-backdrop">
+    <div class="modal-box">
+        <button type="button" class="modal-close-btn" onclick="closeModal('editMarkModal')">&times;</button>
+        <h3 style="margin-bottom: 0.25rem;">Edit Examination Mark</h3>
+        <p id="edit-mark-student-label" style="font-size: 0.85rem; color: var(--muted-text); margin-bottom: 1rem;"></p>
+        <form id="editMarkForm" method="POST" action="">
+            <div class="form-group"><label class="form-label">Exam Type</label><select id="edit-mark-exam-type" name="exam_type" class="form-control"><option value="Internal 1">Internal 1</option><option value="Internal 2">Internal 2</option><option value="Midterm">Midterm</option><option value="Practical">Practical</option><option value="Assignment">Assignment</option><option value="Semester Final">Semester Final</option></select></div>
+            <div class="form-grid-2">
+                <div class="form-group"><label class="form-label">Marks Obtained *</label><input type="number" step="0.5" min="0" id="edit-mark-obtained" name="marks_obtained" class="form-control" required></div>
+                <div class="form-group"><label class="form-label">Max Marks *</label><input type="number" step="0.5" min="1" id="edit-mark-max" name="max_marks" class="form-control" required></div>
             </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                <div class="form-group">
-                    <label class="form-label">Exam Type *</label>
-                    <select name="exam_type" class="form-control">
-                        <option value="Internal 1">Internal 1</option>
-                        <option value="Internal 2">Internal 2</option>
-                        <option value="Midterm">Midterm</option>
-                        <option value="Practical">Practical Exam</option>
-                        <option value="Assignment">Assignment</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Marks Obtained *</label>
-                    <input type="number" step="0.5" min="0" name="marks_obtained" class="form-control" placeholder="e.g. 42" required>
-                </div>
-            </div>
-            <div class="form-group">
-                <label class="form-label">Maximum Marks *</label>
-                <input type="number" step="0.5" min="1" name="max_marks" class="form-control" value="50" required>
-            </div>
-            <div class="form-group">
-                <label class="form-label">Remarks</label>
-                <input type="text" name="remarks" class="form-control" placeholder="Optional assessment remarks">
-            </div>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button type="button" class="btn btn-secondary" onclick="closeModal('addMarksModal')">Cancel</button>
-                <button type="submit" class="btn btn-primary">Save Marks</button>
-            </div>
+            <div class="form-group"><label class="form-label">Remarks</label><input type="text" id="edit-mark-remarks" name="remarks" class="form-control"></div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px;"><button type="button" class="btn btn-secondary" onclick="closeModal('editMarkModal')">Cancel</button><button type="submit" class="btn btn-primary">Update Mark</button></div>
         </form>
     </div>
 </div>
@@ -420,34 +1073,15 @@
 <div id="attendanceModal" class="modal-backdrop">
     <div class="modal-box">
         <button type="button" class="modal-close-btn" onclick="closeModal('attendanceModal')">&times;</button>
-        <h3 style="margin-bottom: 0.4rem;">Log Attendance Session</h3>
-        <p style="font-size: 0.85rem; color: var(--muted-text); margin-bottom: 1.2rem;">Automatically sends alerts to students and linked parents if attendance falls below 75%.</p>
+        <h3 style="margin-bottom: 0.4rem;">Single Attendance Entry</h3>
         <form method="POST" action="{{ url_for('faculty.update_attendance') }}">
-            <div class="form-group">
-                <label class="form-label">Select Student *</label>
-                <select name="student_id" class="form-control" required>
-                    {% for s in all_assigned_students %}<option value="{{ s.id }}">{{ s.full_name }} ({{ s.student_id }})</option>{% endfor %}
-                </select>
+            <div class="form-group"><label class="form-label">Student *</label><select name="student_id" class="form-control" required>{% for s in all_assigned_students %}<option value="{{ s.id }}">{{ s.full_name }} ({{ s.student_id }})</option>{% endfor %}</select></div>
+            <div class="form-group"><label class="form-label">Subject *</label><select name="subject_id" class="form-control" required>{% for sub in assigned_subjects %}<option value="{{ sub.id }}">{{ sub.code }} — {{ sub.name }}</option>{% endfor %}</select></div>
+            <div class="form-grid-2">
+                <div class="form-group"><label class="form-label">Date</label><input type="date" name="att_date" value="{{ selected_att_date }}" class="form-control"></div>
+                <div class="form-group"><label class="form-label">Status</label><select name="status" class="form-control"><option value="Present">Present</option><option value="Absent">Absent</option><option value="Late">Late</option><option value="Excused">Excused</option></select></div>
             </div>
-            <div class="form-group">
-                <label class="form-label">Subject *</label>
-                <select name="subject_id" class="form-control" required>
-                    {% for sub in assigned_subjects %}<option value="{{ sub.id }}">{{ sub.code }} - {{ sub.name }}</option>{% endfor %}
-                </select>
-            </div>
-            <div class="form-group">
-                <label class="form-label">Status *</label>
-                <select name="status" class="form-control">
-                    <option value="Present">Present</option>
-                    <option value="Absent">Absent</option>
-                    <option value="Late">Late</option>
-                    <option value="Excused">Excused</option>
-                </select>
-            </div>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button type="button" class="btn btn-secondary" onclick="closeModal('attendanceModal')">Cancel</button>
-                <button type="submit" class="btn btn-primary">Log Attendance</button>
-            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px;"><button type="button" class="btn btn-secondary" onclick="closeModal('attendanceModal')">Cancel</button><button type="submit" class="btn btn-primary">Save Attendance</button></div>
         </form>
     </div>
 </div>
@@ -457,34 +1091,29 @@
         <button type="button" class="modal-close-btn" onclick="closeModal('newAssignmentModal')">&times;</button>
         <h3 style="margin-bottom: 0.4rem;">Upload New Assignment</h3>
         <form method="POST" action="{{ url_for('faculty.add_assignment') }}">
-            <div class="form-group">
-                <label class="form-label">Subject *</label>
-                <select name="subject_id" class="form-control" required>
-                    {% for sub in assigned_subjects %}<option value="{{ sub.id }}">{{ sub.code }} - {{ sub.name }}</option>{% endfor %}
-                </select>
-            </div>
-            <div class="form-group">
-                <label class="form-label">Title *</label>
-                <input type="text" name="title" class="form-control" required>
-            </div>
-            <div class="form-group">
-                <label class="form-label">Instructions</label>
-                <textarea name="description" class="form-control" rows="3"></textarea>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group"><label class="form-label">Subject *</label><select name="subject_id" class="form-control" required>{% for sub in assigned_subjects %}<option value="{{ sub.id }}">{{ sub.code }} — {{ sub.name }}</option>{% endfor %}</select></div>
+            <div class="form-group"><label class="form-label">Title *</label><input type="text" name="title" class="form-control" required></div>
+            <div class="form-group"><label class="form-label">Instructions</label><textarea name="description" class="form-control" rows="3"></textarea></div>
+            <div class="form-grid-2">
                 <div class="form-group"><label class="form-label">Max Marks</label><input type="number" name="max_marks" class="form-control" value="100" required></div>
                 <div class="form-group"><label class="form-label">Due Date *</label><input type="date" name="due_date" class="form-control" required></div>
             </div>
-            <div class="form-group">
-                <label class="form-label">Target Class *</label>
-                <select name="class_grade" class="form-control" required>
-                    {% for c in assigned_classes %}<option value="{{ c }}" {% if selected_class == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
-                </select>
-            </div>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button type="button" class="btn btn-secondary" onclick="closeModal('newAssignmentModal')">Cancel</button>
-                <button type="submit" class="btn btn-primary">Publish Assignment</button>
-            </div>
+            <div class="form-group"><label class="form-label">Target Section *</label><select name="class_grade" class="form-control" required>{% for c in assigned_classes %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select></div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px;"><button type="button" class="btn btn-secondary" onclick="closeModal('newAssignmentModal')">Cancel</button><button type="submit" class="btn btn-primary">Publish Assignment</button></div>
+        </form>
+    </div>
+</div>
+
+<div id="gradeAssignmentModal" class="modal-backdrop">
+    <div class="modal-box">
+        <button type="button" class="modal-close-btn" onclick="closeModal('gradeAssignmentModal')">&times;</button>
+        <h3 style="margin-bottom: 0.25rem;">Record Assignment Grade</h3>
+        <p id="grade-asg-title" style="font-size: 0.85rem; color: var(--muted-text); margin-bottom: 1rem;"></p>
+        <form id="gradeAssignmentForm" method="POST" action="">
+            <div class="form-group"><label class="form-label">Student *</label><select name="student_id" class="form-control" required>{% for s in all_assigned_students %}<option value="{{ s.id }}">{{ s.full_name }} ({{ s.student_id }})</option>{% endfor %}</select></div>
+            <div class="form-group"><label class="form-label">Marks Obtained *</label><input type="number" step="0.5" min="0" id="grade-max-marks" name="marks_obtained" class="form-control" required></div>
+            <div class="form-group"><label class="form-label">Feedback</label><textarea name="feedback" class="form-control" rows="2"></textarea></div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px;"><button type="button" class="btn btn-secondary" onclick="closeModal('gradeAssignmentModal')">Cancel</button><button type="submit" class="btn btn-primary">Save Grade</button></div>
         </form>
     </div>
 </div>
@@ -493,31 +1122,25 @@
     <div class="modal-box">
         <button type="button" class="modal-close-btn" onclick="closeModal('feedbackModal')">&times;</button>
         <h3 style="margin-bottom: 0.4rem;">Provide Student Feedback</h3>
-        <p style="font-size: 0.85rem; color: var(--muted-text); margin-bottom: 1.2rem;">Shared with the student and their verified linked parents.</p>
         <form method="POST" action="{{ url_for('faculty.give_feedback') }}">
-            <div class="form-group">
-                <label class="form-label">Select Student *</label>
-                <select name="student_id" id="feedback-student-select" class="form-control" required>
-                    {% for s in all_assigned_students %}<option value="{{ s.id }}">{{ s.full_name }} ({{ s.student_id }})</option>{% endfor %}
-                </select>
-            </div>
-            <div class="form-group">
-                <label class="form-label">Category *</label>
-                <select name="category" class="form-control">
-                    <option value="Academic Progress">Academic Progress</option>
-                    <option value="Attendance Notice">Attendance Notice</option>
-                    <option value="Homework & Assignment">Homework & Assignment</option>
-                    <option value="Commendation">Commendation</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label class="form-label">Feedback Notes *</label>
-                <textarea name="feedback_text" class="form-control" rows="3" required></textarea>
-            </div>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button type="button" class="btn btn-secondary" onclick="closeModal('feedbackModal')">Cancel</button>
-                <button type="submit" class="btn btn-primary">Submit Feedback</button>
-            </div>
+            <div class="form-group"><label class="form-label">Student *</label><select name="student_id" id="feedback-student-select" class="form-control" required>{% for s in all_assigned_students %}<option value="{{ s.id }}">{{ s.full_name }} ({{ s.student_id }})</option>{% endfor %}</select></div>
+            <div class="form-group"><label class="form-label">Category</label><select name="category" class="form-control"><option value="Academic Progress">Academic Progress</option><option value="Attendance Notice">Attendance Notice</option><option value="Homework &amp; Assignment">Homework &amp; Assignment</option><option value="Commendation">Commendation</option></select></div>
+            <div class="form-group"><label class="form-label">Feedback Notes *</label><textarea name="feedback_text" class="form-control" rows="3" required></textarea></div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px;"><button type="button" class="btn btn-secondary" onclick="closeModal('feedbackModal')">Cancel</button><button type="submit" class="btn btn-primary">Submit Feedback</button></div>
+        </form>
+    </div>
+</div>
+
+<div id="interventionModal" class="modal-backdrop">
+    <div class="modal-box">
+        <button type="button" class="modal-close-btn" onclick="closeModal('interventionModal')">&times;</button>
+        <h3 style="margin-bottom: 0.25rem;">Add Risk Intervention Note</h3>
+        <p id="intervention-student-label" style="font-size: 0.85rem; color: var(--muted-text); margin-bottom: 1rem;"></p>
+        <form method="POST" action="{{ url_for('notifications.add_intervention') }}">
+            <div class="form-group"><label class="form-label">Student *</label><select id="intervention-student-select" name="student_id" class="form-control" required>{% for s in all_assigned_students %}<option value="{{ s.id }}">{{ s.full_name }} ({{ s.student_id }})</option>{% endfor %}</select></div>
+            <div class="form-group"><label class="form-label">Follow-Up Status</label><select name="status" class="form-control"><option value="Pending">Pending</option><option value="In Progress">In Progress</option><option value="Resolved">Resolved</option><option value="Escalated">Escalated</option></select></div>
+            <div class="form-group"><label class="form-label">Intervention Notes *</label><textarea name="notes" class="form-control" rows="3" placeholder="Action plan, meeting date, or follow-up steps..." required></textarea></div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px;"><button type="button" class="btn btn-secondary" onclick="closeModal('interventionModal')">Cancel</button><button type="submit" class="btn btn-primary">Save Intervention</button></div>
         </form>
     </div>
 </div>
@@ -525,9 +1148,6 @@
 
 {% block extra_scripts %}
 <script>
-function setQuickMarkStudent(id) { const s = document.getElementById('mark-student-select'); if (s) s.value = id; }
-function setQuickFeedbackStudent(id) { const s = document.getElementById('feedback-student-select'); if (s) s.value = id; }
-
 document.addEventListener("DOMContentLoaded", function () {
     EduCharts.renderClassPerformanceChart(
         'classComparisonChart',
@@ -535,10 +1155,26 @@ document.addEventListener("DOMContentLoaded", function () {
         {{ class_chart_internals | tojson }},
         {{ class_chart_predicted | tojson }}
     );
+    EduCharts.renderRiskDoughnutChart(
+        'facultyRiskChart',
+        {{ risk_counts.get('Low', 0) }},
+        {{ risk_counts.get('Medium', 0) }},
+        {{ risk_counts.get('High', 0) }}
+    );
+    EduCharts.renderAttendanceLineChart(
+        'facultyAttendanceTrendChart',
+        {{ att_month_labels | tojson }},
+        {{ att_month_pcts | tojson }}
+    );
     EduCharts.renderSubjectBarChart(
         'facultySubjectChart',
         {{ subject_chart_labels | tojson }},
         {{ subject_chart_avgs | tojson }}
+    );
+    EduCharts.renderSubjectBarChart(
+        'facultyDeptChart',
+        {{ dept_chart_labels | tojson }},
+        {{ dept_chart_avgs | tojson }}
     );
 });
 </script>

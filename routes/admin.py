@@ -162,8 +162,10 @@ def assign_faculty():
     current = get_current_user()
     faculty_id = request.form.get("faculty_id")
     subject_id = request.form.get("subject_id")
+    semester_id = request.form.get("semester_id")
     class_grade = request.form.get("class_grade", "").strip()
     academic_year = request.form.get("academic_year", "2026-2027").strip()
+    is_class_advisor = request.form.get("is_class_advisor") in ("1", "true", "on", "yes")
 
     if faculty_id and subject_id and class_grade:
         existing = FacultySubject.query.filter_by(
@@ -172,19 +174,27 @@ def assign_faculty():
             class_grade=class_grade,
             academic_year=academic_year
         ).first()
+        sem_int = int(semester_id) if (semester_id and str(semester_id).isdigit()) else None
         if not existing:
             db.session.add(FacultySubject(
                 faculty_id=int(faculty_id),
                 subject_id=int(subject_id),
+                semester_id=sem_int,
                 class_grade=class_grade,
-                academic_year=academic_year
+                academic_year=academic_year,
+                is_class_advisor=is_class_advisor
             ))
-            log_activity("ASSIGN_FACULTY", f"Faculty #{faculty_id} -> Subject #{subject_id} ({class_grade})", current)
+            adv_note = " [Class Advisor]" if is_class_advisor else ""
+            log_activity("ASSIGN_FACULTY", f"Faculty #{faculty_id} -> Subject #{subject_id} ({class_grade}){adv_note}", current)
             db.session.commit()
             flash("Faculty assignment established successfully.", "success")
         else:
-            flash("This assignment already exists.", "warning")
-    return redirect(url_for("admin.dashboard"))
+            existing.semester_id = sem_int or existing.semester_id
+            existing.is_class_advisor = is_class_advisor
+            log_activity("UPDATE_FACULTY_ASSIGN", f"Faculty #{faculty_id} -> {class_grade} advisor={is_class_advisor}", current)
+            db.session.commit()
+            flash("Existing faculty assignment updated.", "info")
+    return redirect(url_for("admin.dashboard") + "#faculty-assign")
 
 
 @admin_bp.route("/link-parent", methods=["POST"])
