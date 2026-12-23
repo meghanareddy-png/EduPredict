@@ -149,22 +149,27 @@
         <div class="dash-card" id="students-roster">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 1.1rem;">
                 <div>
-                    <h3 style="font-size: 1.25rem;">👥 Enrolled Student Roster & AI Risk Evaluation</h3>
-                    <p style="color: var(--muted-text); font-size: 0.85rem;">Inspect profiles, download PDF reports, record marks, and share feedback.</p>
+                    <h3 style="font-size: 1.25rem;">👥 Student List &amp; AI Risk Management</h3>
+                    <p style="color: var(--muted-text); font-size: 0.85rem;">Add, view, edit, delete, search, sort, and manage your assigned students.</p>
                 </div>
-                <input type="text" id="table-search-input" class="form-control" placeholder="Quick search name or ID..." value="{{ search_query }}" style="width: 230px; padding: 0.42rem 0.8rem; font-size: 0.86rem;">
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <input type="text" id="table-search-input" class="form-control" placeholder="Search ID, name, dept..." value="{{ search_query }}" style="width: 220px; padding: 0.44rem 0.8rem; font-size: 0.85rem;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="openModal('addStudentModal')">+ Add Student</button>
+                </div>
             </div>
 
             <div class="table-responsive">
-                <table class="edu-table searchable-table">
+                <table class="edu-table searchable-table sortable-table">
                     <thead>
                         <tr>
-                            <th>Student</th>
-                            <th>Attendance</th>
-                            <th>Internal Avg</th>
-                            {% if selected_subject != 'all' %}<th>Selected Subj %</th>{% endif %}
-                            <th>ML Predicted</th>
-                            <th>AI Risk</th>
+                            <th data-sort-col="0">Student ID <span class="sort-indicator">↕</span></th>
+                            <th data-sort-col="1">Student Name <span class="sort-indicator">↕</span></th>
+                            <th data-sort-col="2">Department <span class="sort-indicator">↕</span></th>
+                            <th data-sort-col="3">Semester <span class="sort-indicator">↕</span></th>
+                            <th data-sort-col="4">Section <span class="sort-indicator">↕</span></th>
+                            <th data-sort-col="5" data-sort-type="num">Attendance <span class="sort-indicator">↕</span></th>
+                            <th data-sort-col="6" data-sort-type="num">Academic Performance <span class="sort-indicator">↕</span></th>
+                            <th data-sort-col="7">AI Risk Level <span class="sort-indicator">↕</span></th>
                             <th>Actions</th>
                         </tr>
                     </thead>
@@ -173,35 +178,38 @@
                             {% set s = item.student %}
                             {% set an = item.analytics %}
                             <tr>
+                                <td><b>{{ s.student_id }}</b>{% if s.roll_number %}<div style="font-size: 0.72rem; color: var(--muted-text);">Roll: {{ s.roll_number }}</div>{% endif %}</td>
                                 <td>
                                     <b>{{ s.full_name }}</b>
-                                    <div style="font-size: 0.76rem; color: var(--muted-text);">{{ s.student_id }} &bull; {{ s.class_grade }}</div>
+                                    <div style="font-size: 0.74rem; color: var(--muted-text);">{{ s.email }}</div>
                                 </td>
-                                <td>
+                                <td>{{ s.department.code if s.department else '—' }}</td>
+                                <td>{{ s.semester.name if s.semester else '—' }}</td>
+                                <td><span class="role-badge badge-faculty" style="margin:0;">{{ s.class_grade }}</span></td>
+                                <td data-sort-val="{{ an.attendance_pct if an.has_attendance else -1 }}">
                                     <b style="color: {% if not an.has_attendance %}var(--muted-text){% elif an.attendance_pct >= 75 %}var(--success-green){% else %}var(--danger-red){% endif %};">
                                         {% if an.has_attendance %}{{ an.attendance_pct }}%{% else %}N/A{% endif %}
                                     </b>
                                 </td>
-                                <td><b>{% if an.has_marks %}{{ an.avg_internal_pct }}%{% else %}N/A{% endif %}</b></td>
-                                {% if selected_subject != 'all' %}
-                                <td><b>{% if item.subject_focus_pct is not none %}{{ item.subject_focus_pct }}%{% else %}—{% endif %}</b></td>
-                                {% endif %}
-                                <td>
-                                    <span style="font-weight: 800; color: var(--primary-purple); font-size: 1.02rem;">{{ an.predicted_score }}%</span>
-                                    <div style="font-size: 0.72rem; color: var(--muted-text);">{{ an.performance_category }}</div>
+                                <td data-sort-val="{{ an.avg_internal_pct if an.has_marks else -1 }}">
+                                    <b>{% if an.has_marks %}{{ an.avg_internal_pct }}%{% else %}N/A{% endif %}</b>
+                                    <div style="font-size: 0.72rem; color: var(--primary-purple); font-weight: 700;">Pred: {{ an.predicted_score }}%</div>
                                 </td>
                                 <td><span class="status-badge status-{{ an.risk_level.lower() }}">{{ an.risk_level.upper() }}</span></td>
                                 <td>
-                                    <div style="display: flex; gap: 5px; flex-wrap: wrap;">
-                                        <button type="button" class="btn btn-secondary btn-sm" onclick="openStudentProfile('{{ s.id }}')" title="View Profile">👁 View</button>
-                                        <button type="button" class="btn btn-secondary btn-sm" onclick="setQuickMarkStudent('{{ s.id }}'); openModal('addMarksModal');" title="Add Marks">➕</button>
-                                        <button type="button" class="btn btn-secondary btn-sm" onclick="setQuickFeedbackStudent('{{ s.id }}'); openModal('feedbackModal');" title="Send Feedback">💬</button>
-                                        <a href="{{ url_for('faculty.download_student_report', student_id=s.id) }}" class="btn btn-primary btn-sm" title="Download PDF Report">📥</a>
+                                    <div style="display: flex; gap: 4px; flex-wrap: nowrap;">
+                                        <button type="button" class="btn btn-secondary btn-sm" style="padding: 0.3rem 0.5rem;" onclick="openStudentProfile('{{ s.id }}', '/faculty')" title="View Details">View</button>
+                                        <button type="button" class="btn btn-secondary btn-sm" style="padding: 0.3rem 0.5rem;" onclick="openEditStudentModal('{{ s.id }}')" title="Edit Student">Edit</button>
+                                        <button type="button" class="btn btn-secondary btn-sm" style="padding: 0.3rem 0.5rem;" onclick="setQuickMarkStudent('{{ s.id }}'); openModal('addMarksModal');" title="Update Marks">Marks</button>
+                                        <a href="{{ url_for('faculty.download_student_report', student_id=s.id) }}" class="btn btn-secondary btn-sm" style="padding: 0.3rem 0.5rem;" title="PDF Report">PDF</a>
+                                        <form method="POST" action="{{ url_for('faculty.delete_student', student_id=s.id) }}" style="margin:0;" onsubmit="return confirm('Delete student {{ s.full_name }} ({{ s.student_id }})? This also removes their academic records.');">
+                                            <button type="submit" class="btn btn-secondary btn-sm" style="padding: 0.3rem 0.5rem; color: var(--danger-red) !important;" title="Delete Student">Del</button>
+                                        </form>
                                     </div>
                                 </td>
                             </tr>
                         {% else %}
-                            <tr><td colspan="7" style="text-align: center; color: var(--muted-text); padding: 1.5rem;">No students match your filter criteria.</td></tr>
+                            <tr><td colspan="9" style="text-align: center; color: var(--muted-text); padding: 1.5rem;">No students match your filter criteria. Click <b>+ Add Student</b> above to add one.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -236,6 +244,116 @@
                 </table>
             </div>
         </div>
+    </div>
+</div>
+
+<!-- Add Student Modal (All 12 Fields) -->
+<div id="addStudentModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width: 680px;">
+        <button type="button" class="modal-close-btn" onclick="closeModal('addStudentModal')">&times;</button>
+        <h3 style="margin-bottom: 0.35rem;">Add New Student</h3>
+        <p style="font-size: 0.84rem; color: var(--muted-text); margin-bottom: 1.1rem;">Saves student profile, enrolls subjects, associates with you, and links the parent account automatically.</p>
+        <form method="POST" action="{{ url_for('faculty.add_student') }}">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem;">
+                <div class="form-group" style="margin-bottom: 0.7rem;">
+                    <label class="form-label">Student Name *</label>
+                    <input type="text" name="full_name" class="form-control" placeholder="e.g. Kavya Reddy" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0.7rem;">
+                    <label class="form-label">Student ID *</label>
+                    <input type="text" name="student_id" class="form-control" placeholder="e.g. STU1004" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0.7rem;">
+                    <label class="form-label">Email *</label>
+                    <input type="email" name="email" class="form-control" placeholder="student@university.edu" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0.7rem;">
+                    <label class="form-label">Phone Number</label>
+                    <input type="text" name="phone" class="form-control" placeholder="+91 98765 00000">
+                </div>
+                <div class="form-group" style="margin-bottom: 0.7rem;">
+                    <label class="form-label">Department *</label>
+                    <select name="department_id" class="form-control" required>
+                        {% for d in all_departments %}<option value="{{ d.id }}">{{ d.code }} — {{ d.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" style="margin-bottom: 0.7rem;">
+                    <label class="form-label">Academic Year *</label>
+                    <input type="text" name="academic_year" class="form-control" value="2026-2027" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0.7rem;">
+                    <label class="form-label">Semester *</label>
+                    <select name="semester_id" class="form-control" required>
+                        {% for s in all_semesters %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" style="margin-bottom: 0.7rem;">
+                    <label class="form-label">Section / Class *</label>
+                    <input type="text" name="class_grade" class="form-control" value="{{ assigned_classes[0] if assigned_classes else 'Class CSE-3A' }}" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0.7rem; grid-column: span 2;">
+                    <label class="form-label">Roll Number</label>
+                    <input type="text" name="roll_number" class="form-control" placeholder="e.g. 23CSE042">
+                </div>
+            </div>
+
+            <div style="border-top: 1px solid var(--border-color); padding-top: 0.9rem; margin-top: 0.4rem;">
+                <b style="font-size: 0.85rem; color: var(--dark-purple); display: block; margin-bottom: 0.65rem;">Parent / Guardian Details (Optional — creates verified link)</b>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem;">
+                    <div class="form-group" style="margin-bottom: 0.7rem;">
+                        <label class="form-label">Parent Name</label>
+                        <input type="text" name="parent_name" class="form-control" placeholder="e.g. Ramesh Reddy">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.7rem;">
+                        <label class="form-label">Parent Phone Number</label>
+                        <input type="text" name="parent_phone" class="form-control" placeholder="+91 98765 11111">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.7rem; grid-column: span 2;">
+                        <label class="form-label">Parent Email</label>
+                        <input type="email" name="parent_email" class="form-control" placeholder="parent@family.org">
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 1rem;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('addStudentModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Student</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Student Modal -->
+<div id="editStudentModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width: 680px;">
+        <button type="button" class="modal-close-btn" onclick="closeModal('editStudentModal')">&times;</button>
+        <h3 style="margin-bottom: 0.35rem;">Edit Student Information</h3>
+        <p style="font-size: 0.84rem; color: var(--muted-text); margin-bottom: 1.1rem;">Update student details, academic placement, and linked parent contact information.</p>
+        <form id="editStudentForm" method="POST" action="">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem;">
+                <div class="form-group" style="margin-bottom: 0.7rem;"><label class="form-label">Student Name *</label><input type="text" id="edit-full-name" name="full_name" class="form-control" required></div>
+                <div class="form-group" style="margin-bottom: 0.7rem;"><label class="form-label">Student ID *</label><input type="text" id="edit-student-id" name="student_id" class="form-control" required></div>
+                <div class="form-group" style="margin-bottom: 0.7rem;"><label class="form-label">Email *</label><input type="email" id="edit-email" name="email" class="form-control" required></div>
+                <div class="form-group" style="margin-bottom: 0.7rem;"><label class="form-label">Phone Number</label><input type="text" id="edit-phone" name="phone" class="form-control"></div>
+                <div class="form-group" style="margin-bottom: 0.7rem;"><label class="form-label">Department *</label><select id="edit-department-id" name="department_id" class="form-control" required>{% for d in all_departments %}<option value="{{ d.id }}">{{ d.code }} — {{ d.name }}</option>{% endfor %}</select></div>
+                <div class="form-group" style="margin-bottom: 0.7rem;"><label class="form-label">Academic Year *</label><input type="text" id="edit-academic-year" name="academic_year" class="form-control" required></div>
+                <div class="form-group" style="margin-bottom: 0.7rem;"><label class="form-label">Semester *</label><select id="edit-semester-id" name="semester_id" class="form-control" required>{% for s in all_semesters %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+                <div class="form-group" style="margin-bottom: 0.7rem;"><label class="form-label">Section / Class *</label><input type="text" id="edit-class-grade" name="class_grade" class="form-control" required></div>
+                <div class="form-group" style="margin-bottom: 0.7rem; grid-column: span 2;"><label class="form-label">Roll Number</label><input type="text" id="edit-roll-number" name="roll_number" class="form-control"></div>
+            </div>
+            <div style="border-top: 1px solid var(--border-color); padding-top: 0.9rem; margin-top: 0.4rem;">
+                <b style="font-size: 0.85rem; color: var(--dark-purple); display: block; margin-bottom: 0.65rem;">Parent / Guardian Details</b>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem;">
+                    <div class="form-group" style="margin-bottom: 0.7rem;"><label class="form-label">Parent Name</label><input type="text" id="edit-parent-name" name="parent_name" class="form-control"></div>
+                    <div class="form-group" style="margin-bottom: 0.7rem;"><label class="form-label">Parent Phone Number</label><input type="text" id="edit-parent-phone" name="parent_phone" class="form-control"></div>
+                    <div class="form-group" style="margin-bottom: 0.7rem; grid-column: span 2;"><label class="form-label">Parent Email</label><input type="email" id="edit-parent-email" name="parent_email" class="form-control"></div>
+                </div>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 1rem;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('editStudentModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
     </div>
 </div>
 

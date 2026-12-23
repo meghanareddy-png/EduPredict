@@ -1,0 +1,112 @@
+<div style="{% if not is_modal %}background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 14px; padding: 1.6rem;{% endif %}">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; margin-bottom: 1.2rem; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="user-avatar-circle" style="width: 48px; height: 48px; font-size: 1.1rem;">{{ student.full_name[:2].upper() }}</div>
+            <div>
+                <h2 style="font-size: 1.35rem; color: var(--main-text); margin: 0;">{{ student.full_name }}</h2>
+                <p style="color: var(--muted-text); font-size: 0.84rem; margin-top: 2px;">
+                    ID: <b>{{ student.student_id }}</b>
+                    {% if student.roll_number %}&bull; Roll: <b>{{ student.roll_number }}</b>{% endif %}
+                    &bull; Section: <b>{{ student.class_grade }}</b>
+                </p>
+            </div>
+        </div>
+        <span class="status-badge status-{{ analytics.risk_level.lower() }}" style="font-size: 0.84rem; padding: 0.35rem 0.9rem;">
+            {{ analytics.risk_level.upper() }} RISK
+        </span>
+    </div>
+
+    <!-- Personal & Parent Contact Summary -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem; margin-bottom: 1.2rem;">
+        <div style="background: var(--bg-page); border: 1px solid var(--border-color); border-radius: 10px; padding: 0.85rem 1rem; font-size: 0.83rem;">
+            <b style="color: var(--dark-purple); display: block; margin-bottom: 4px;">Student Information</b>
+            <div><b>Department:</b> {{ student.department.name if student.department else 'N/A' }}</div>
+            <div><b>Semester:</b> {{ student.semester.name if student.semester else 'N/A' }} ({{ student.academic_year or '2026-2027' }})</div>
+            <div><b>Email:</b> {{ student.email }}</div>
+            <div><b>Phone:</b> {{ student.phone or 'Not provided' }}</div>
+        </div>
+        <div style="background: var(--bg-page); border: 1px solid var(--border-color); border-radius: 10px; padding: 0.85rem 1rem; font-size: 0.83rem;">
+            <b style="color: var(--dark-purple); display: block; margin-bottom: 4px;">Parent / Guardian Details</b>
+            {% if parent %}
+                <div><b>Name:</b> {{ parent.full_name }}</div>
+                <div><b>Email:</b> {{ parent.email }}</div>
+                <div><b>Phone:</b> {{ parent.phone or 'Not provided' }}</div>
+            {% else %}
+                <div style="color: var(--muted-text);">No parent account linked yet.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- KPI Metrics -->
+    <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin-bottom: 1.2rem; gap: 0.75rem;">
+        <div class="kpi-card">
+            <div class="kpi-label">ATTENDANCE</div>
+            <div class="kpi-value" style="font-size: 1.45rem; color: {% if not analytics.has_attendance %}var(--muted-text){% elif analytics.attendance_pct >= 75 %}var(--success-green){% else %}var(--danger-red){% endif %};">
+                {% if analytics.has_attendance %}{{ analytics.attendance_pct }}%{% else %}N/A{% endif %}
+            </div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">INTERNAL AVG</div>
+            <div class="kpi-value" style="font-size: 1.45rem;">{% if analytics.has_marks %}{{ analytics.avg_internal_pct }}%{% else %}N/A{% endif %}</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">PREDICTED</div>
+            <div class="kpi-value" style="font-size: 1.45rem; color: var(--primary-purple);">{{ analytics.predicted_score }}%</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">CATEGORY</div>
+            <div class="kpi-value" style="font-size: 1.05rem;">{{ analytics.performance_category }}</div>
+        </div>
+    </div>
+
+    <!-- AI Analysis -->
+    <div style="background: var(--bg-page); border: 1px solid var(--border-purple); border-radius: 10px; padding: 0.95rem 1.1rem; margin-bottom: 1.2rem;">
+        <b style="color: var(--dark-purple); font-size: 0.86rem;">AI Risk Factors &amp; Focus Areas:</b>
+        <p style="font-size: 0.85rem; color: var(--main-text); margin: 4px 0 8px 0;">{{ analytics.weak_areas }}</p>
+        <b style="color: var(--primary-purple); font-size: 0.86rem;">Recommended Actions:</b>
+        <ul style="margin: 4px 0 0 1.2rem; font-size: 0.84rem; color: var(--main-text);">
+            {% for r in analytics.recommendations %}<li>{{ r }}</li>{% endfor %}
+        </ul>
+    </div>
+
+    <!-- Examination Marks -->
+    <h4 style="font-size: 0.96rem; margin-bottom: 0.5rem;">Examination Marks</h4>
+    <div class="table-responsive" style="margin-bottom: 1.1rem;">
+        <table class="edu-table">
+            <thead><tr><th>Subject</th><th>Exam</th><th>Score</th><th>%</th><th>Date</th></tr></thead>
+            <tbody>
+                {% for m in marks_list %}
+                    {% set pct = (m.marks_obtained|float / m.max_marks|float) * 100 if m.max_marks|float > 0 else 0 %}
+                    <tr>
+                        <td><b>{{ m.subject.code }}</b> — {{ m.subject.name }}</td>
+                        <td>{{ m.exam_type }}</td>
+                        <td>{{ m.marks_obtained }} / {{ m.max_marks }}</td>
+                        <td><b>{{ "%.1f"|format(pct) }}%</b></td>
+                        <td>{{ m.exam_date or '—' }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5" style="text-align: center; color: var(--muted-text);">No examination marks recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Recent Attendance -->
+    <h4 style="font-size: 0.96rem; margin-bottom: 0.5rem;">Recent Attendance Records</h4>
+    <div class="table-responsive">
+        <table class="edu-table">
+            <thead><tr><th>Date</th><th>Subject</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for a in attendance_list %}
+                <tr>
+                    <td>{{ a.date.strftime('%b %d, %Y') if a.date else '—' }}</td>
+                    <td>{{ a.subject.code if a.subject else 'Course' }} — {{ a.subject.name if a.subject else '' }}</td>
+                    <td><span class="status-badge status-{% if a.status in ['Present', 'Late'] %}low{% else %}high{% endif %}" style="font-size: 0.72rem; padding: 2px 8px;">{{ a.status }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3" style="text-align: center; color: var(--muted-text);">No attendance sessions logged yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>

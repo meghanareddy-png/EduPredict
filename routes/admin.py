@@ -8,16 +8,17 @@ Includes:
 - Announcements & PDF report access
 """
 
-from flask import Blueprint, render_template, request, redirect, url_for, flash, send_file
+from flask import Blueprint, render_template, request, redirect, url_for, flash, send_file, jsonify
 from models import (
     db, User, Student, Parent, Faculty, Department, Semester, Subject,
-    FacultySubject, ParentStudent, Mark, FacultyFeedback, Notification, ActivityLog
+    FacultySubject, ParentStudent, Mark, Attendance, Activity, FacultyFeedback, Notification, ActivityLog
 )
 from routes.helpers import login_required, role_required, get_current_user
 from ml.train_model import train_and_save_models
 from ml.predict import reload_models
 from services.insights import get_admin_analytics, build_student_analytics
 from services.audit import log_activity, create_notification_safe
+from services.students import delete_student_record, update_student_record
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -250,6 +251,42 @@ def broadcast_announcement():
         db.session.commit()
         flash(f"Announcement sent to {len(users)} active user(s).", "success")
     return redirect(url_for("admin.dashboard"))
+
+
+@admin_bp.route("/students/<int:student_id>/delete", methods=["POST"])
+@login_required
+@role_required("admin")
+def delete_student(student_id):
+    current = get_current_user()
+    student = Student.query.get_or_404(student_id)
+    name = student.full_name
+    delete_student_record(student, current)
+    flash(f"Student '{name}' removed from the system.", "info")
+    return redirect(url_for("admin.dashboard") + "#students-management")
+
+
+@admin_bp.route("/students/<int:student_id>/profile")
+@login_required
+@role_required("admin")
+def student_profile(student_id):
+    student = Student.query.get_or_404(student_id)
+    analytics = build_student_analytics(student, persist_prediction=False)
+    marks_list = Mark.query.filter_by(student_id=student.id).order_by(Mark.exam_date.desc()).all()
+    attendance_list = Attendance.query.filter_by(student_id=student.id).order_by(Attendance.date.desc()).limit(15).all()
+    activities = Activity.query.filter_by(student_id=student.id).all()
+    feedback_list = FacultyFeedback.query.filter_by(student_id=student.id).order_by(FacultyFeedback.created_at.desc()).all()
+    is_modal = request.args.get("modal") == "1"
+    return render_template(
+        "student_profile_fragment.html" if is_modal else "student_profile_modal.html",
+        student=student,
+        analytics=analytics,
+        marks_list=marks_list,
+        attendance_list=attendance_list,
+        activities=activities,
+        feedback_list=feedback_list,
+        parent=student.primary_parent(),
+        is_modal=is_modal
+    )
 
 
 @admin_bp.route("/download-report/<int:student_id>")

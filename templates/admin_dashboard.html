@@ -18,6 +18,7 @@
             <li><a href="#dept-analytics" class="sidebar-link">🏢 Department Analytics</a></li>
             <li><a href="#system-health" class="sidebar-link">💚 System & ML Health</a></li>
             <li><a href="#users" class="sidebar-link">👥 Users & Roles ({{ total_users }})</a></li>
+            <li><a href="#students-management" class="sidebar-link">🎓 Student Management ({{ total_students }})</a></li>
             <li><a href="#academics" class="sidebar-link">📚 Departments & Subjects</a></li>
             <li><a href="#faculty-assign" class="sidebar-link">👨‍🏫 Faculty Assignments</a></li>
             <li><a href="#parent-links" class="sidebar-link">👨‍👩‍👧 Parent Links</a></li>
@@ -211,6 +212,55 @@
                                 {% endif %}
                             </td>
                         </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Student Management Table (syncs automatically with Faculty additions) -->
+        <div class="dash-card" id="students-management">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <h3 style="font-size: 1.2rem;">🎓 Student Management ({{ student_list|length }})</h3>
+                    <p style="font-size: 0.84rem; color: var(--muted-text);">Includes all students added by Faculty or registered directly.</p>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="edu-table sortable-table">
+                    <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Name</th>
+                            <th>Dept / Sem</th>
+                            <th>Section / Roll</th>
+                            <th>Contact</th>
+                            <th>Linked Parent</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in student_list %}
+                        {% set par = s.primary_parent() %}
+                        <tr>
+                            <td><b>{{ s.student_id }}</b></td>
+                            <td><b>{{ s.full_name }}</b><div style="font-size: 0.74rem; color: var(--muted-text);">{{ s.email }}</div></td>
+                            <td>{{ s.department.code if s.department else '—' }} &bull; {{ s.semester.name if s.semester else '—' }}</td>
+                            <td><span class="role-badge badge-faculty" style="margin:0;">{{ s.class_grade }}</span>{% if s.roll_number %}<div style="font-size: 0.72rem; color: var(--muted-text);">Roll: {{ s.roll_number }}</div>{% endif %}</td>
+                            <td style="font-size: 0.82rem;">{{ s.phone or '—' }}</td>
+                            <td style="font-size: 0.82rem;">{% if par %}<b>{{ par.full_name }}</b><br><small style="color: var(--muted-text);">{{ par.email }}</small>{% else %}<span style="color: var(--muted-text);">Not linked</span>{% endif %}</td>
+                            <td>
+                                <div style="display: flex; gap: 4px;">
+                                    <a href="{{ url_for('admin.student_profile', student_id=s.id) }}" class="btn btn-secondary btn-sm" style="padding: 0.25rem 0.5rem;">View</a>
+                                    <a href="{{ url_for('admin.download_student_report', student_id=s.id) }}" class="btn btn-secondary btn-sm" style="padding: 0.25rem 0.5rem;">PDF</a>
+                                    <form method="POST" action="{{ url_for('admin.delete_student', student_id=s.id) }}" style="margin:0;" onsubmit="return confirm('Delete student {{ s.full_name }} ({{ s.student_id }})?');">
+                                        <button type="submit" class="btn btn-secondary btn-sm" style="padding: 0.25rem 0.5rem; color: var(--danger-red) !important;">Del</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="7" style="text-align: center; color: var(--muted-text);">No students enrolled yet.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>

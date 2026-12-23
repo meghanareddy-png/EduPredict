@@ -9,7 +9,7 @@ Includes:
 
 from datetime import datetime, date
 from collections import defaultdict
-from flask import Blueprint, render_template, request, redirect, url_for, flash, send_file
+from flask import Blueprint, render_template, request, redirect, url_for, flash, send_file, jsonify
 from models import (
     db, Faculty, FacultySubject, Subject, Department, Semester, Student,
     Attendance, Mark, Assignment, Activity,
@@ -18,6 +18,7 @@ from models import (
 from routes.helpers import login_required, role_required, get_current_user
 from services.insights import build_student_analytics
 from services.audit import log_activity, create_notification_safe
+from services.students import create_student_record, update_student_record, delete_student_record
 
 faculty_bp = Blueprint("faculty", __name__, url_prefix="/faculty")
 
@@ -30,7 +31,9 @@ def _notify_linked_parents(student, title, message, notif_type):
 
 
 def _faculty_can_access_student(faculty, student):
-    """Enforces that faculty only access students in classes assigned to them."""
+    """Enforces that faculty only access students assigned to them or added by them."""
+    if student.added_by_faculty_id and student.added_by_faculty_id == faculty.id:
+        return True
     assigned_classes = {a.class_grade for a in FacultySubject.query.filter_by(faculty_id=faculty.id).all()}
     if not assigned_classes:
         return False
@@ -62,15 +65,17 @@ def dashboard():
     # Read filter params
     selected_dept = request.args.get("department_id", "all")
     selected_sem = request.args.get("semester_id", "all")
-    selected_class = request.args.get("class_grade", assigned_classes[0] if assigned_classes else "all")
+    selected_class = request.args.get("class_grade", "all")
     selected_subject = request.args.get("subject_id", "all")
     search_query = request.args.get("q", "").strip().lower()
     risk_filter = request.args.get("risk", "all")
 
-    # Scope strictly to assigned classes
+    # Scope strictly to assigned classes or students created by this faculty
     query = Student.query
     if assigned_classes:
-        query = query.filter(Student.class_grade.in_(assigned_classes))
+        query = query.filter(db.or_(Student.class_grade.in_(assigned_classes), Student.added_by_faculty_id == faculty.id))
+    else:
+        query = query.filter_by(added_by_faculty_id=faculty.id)
     if selected_class != "all":
         query = query.filter_by(class_grade=selected_class)
     if selected_dept != "all" and selected_dept.isdigit():
@@ -128,7 +133,12 @@ def dashboard():
     subject_chart_avgs = [round(sum(subject_score_buckets[k]) / len(subject_score_buckets[k]), 1) for k in subject_chart_labels]
 
     faculty_assignments = Assignment.query.filter_by(faculty_id=faculty.id).order_by(Assignment.due_date.asc()).all()
-    all_assigned_students = Student.query.filter(Student.class_grade.in_(assigned_classes)).order_by(Student.full_name.asc()).all() if assigned_classes else []
+    if assigned_classes:
+        all_assigned_students = Student.query.filter(
+            db.or_(Student.class_grade.in_(assigned_classes), Student.added_by_faculty_id == faculty.id)
+        ).order_by(Student.full_name.asc()).all()
+    else:
+        all_assigned_students = Student.query.filter_by(added_by_faculty_id=faculty.id).order_by(Student.full_name.asc()).all()
 
     return render_template(
         "faculty_dashboard.html",
@@ -361,6 +371,85 @@ def give_feedback():
     return redirect(request.referrer or url_for("faculty.dashboard"))
 
 
+@faculty_bp.route("/students/add", methods=["POST"])
+@login_required
+@role_required("faculty")
+def add_student():
+    user = get_current_user()
+    faculty = Faculty.query.filter_by(user_id=user.id).first()
+    if not faculty:
+        flash("Faculty profile not found.", "danger")
+        return redirect(url_for("faculty.dashboard"))
+
+    try:
+        student, parent_linked = create_student_record(request.form, user, faculty=faculty)
+        parent_note = " Parent account linked." if parent_linked else ""
+        flash(f"Student '{student.full_name}' ({student.student_id}) added successfully!{parent_note}", "success")
+    except ValueError as exc:
+        db.session.rollback()
+        flash(str(exc), "danger")
+    except Exception:
+        db.session.rollback()
+        flash("Could not save student record. Please verify all inputs and try again.", "danger")
+    return redirect(url_for("faculty.dashboard") + "#students-roster")
+
+
+@faculty_bp.route("/students/<int:student_id>/json", methods=["GET"])
+@login_required
+@role_required("faculty")
+def get_student_json(student_id):
+    user = get_current_user()
+    faculty = Faculty.query.filter_by(user_id=user.id).first()
+    student = db.session.get(Student, student_id)
+    if not student or not _faculty_can_access_student(faculty, student):
+        return jsonify({"success": False, "error": "Unauthorized"}), 403
+    return jsonify({"success": True, "student": student.to_dict()})
+
+
+@faculty_bp.route("/students/<int:student_id>/edit", methods=["POST"])
+@login_required
+@role_required("faculty")
+def edit_student(student_id):
+    user = get_current_user()
+    faculty = Faculty.query.filter_by(user_id=user.id).first()
+    student = db.session.get(Student, student_id)
+    if not student or not _faculty_can_access_student(faculty, student):
+        flash("Unauthorized: you can only edit students assigned to you.", "danger")
+        return redirect(url_for("faculty.dashboard"))
+
+    try:
+        updated = update_student_record(student, request.form, user)
+        flash(f"Updated information for '{updated.full_name}' ({updated.student_id}).", "success")
+    except ValueError as exc:
+        db.session.rollback()
+        flash(str(exc), "danger")
+    except Exception:
+        db.session.rollback()
+        flash("Failed to update student record.", "danger")
+    return redirect(request.referrer or (url_for("faculty.dashboard") + "#students-roster"))
+
+
+@faculty_bp.route("/students/<int:student_id>/delete", methods=["POST"])
+@login_required
+@role_required("faculty")
+def delete_student(student_id):
+    user = get_current_user()
+    faculty = Faculty.query.filter_by(user_id=user.id).first()
+    student = db.session.get(Student, student_id)
+    if not student or not _faculty_can_access_student(faculty, student):
+        flash("Unauthorized: you can only delete students assigned to you.", "danger")
+        return redirect(url_for("faculty.dashboard"))
+
+    try:
+        name = student.full_name
+        delete_student_record(student, user)
+        flash(f"Student '{name}' removed successfully.", "info")
+    except Exception:
+        db.session.rollback()
+        flash("Failed to delete student record.", "danger")
+    return redirect(url_for("faculty.dashboard") + "#students-roster")
+
+
 @faculty_bp.route("/student-profile/<int:student_id>")
 @login_required
 @role_required("faculty")
@@ -373,16 +462,21 @@ def student_profile(student_id):
 
     analytics = build_student_analytics(student, persist_prediction=False)
     marks_list = Mark.query.filter_by(student_id=student.id).order_by(Mark.exam_date.desc()).all()
+    attendance_list = Attendance.query.filter_by(student_id=student.id).order_by(Attendance.date.desc()).limit(15).all()
     activities = Activity.query.filter_by(student_id=student.id).all()
     feedback_list = FacultyFeedback.query.filter_by(student_id=student.id).order_by(FacultyFeedback.created_at.desc()).all()
+    is_modal = request.args.get("modal") == "1"
 
     return render_template(
-        "student_profile_modal.html",
+        "student_profile_fragment.html" if is_modal else "student_profile_modal.html",
         student=student,
         analytics=analytics,
         marks_list=marks_list,
+        attendance_list=attendance_list,
         activities=activities,
-        feedback_list=feedback_list
+        feedback_list=feedback_list,
+        parent=student.primary_parent(),
+        is_modal=is_modal
     )
 
 

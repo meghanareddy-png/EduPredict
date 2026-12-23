@@ -495,17 +495,30 @@
                 </div>
                 <div class="dash-card" id="gh-fac-roster">
                     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:1rem;">
-                        <h3 class="card-heading" style="margin:0;">👥 Enrolled Student Roster &amp; AI Risk Evaluation</h3>
-                        <input id="gh-roster-search" class="form-control" style="width:230px;padding:0.42rem 0.8rem;" placeholder="Search name or ID..." oninput="GHApp.filterTable('gh-roster-search','gh-roster-tbl')">
+                        <div>
+                            <h3 class="card-heading" style="margin:0;">👥 Student List &amp; AI Risk Management</h3>
+                            <p style="color:var(--muted-text);font-size:0.83rem;">Add, view, edit, delete, search, and manage assigned students.</p>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <input id="gh-roster-search" class="form-control" style="width:210px;padding:0.42rem 0.8rem;" placeholder="Search ID, name, dept..." oninput="GHApp.filterTable('gh-roster-search','gh-roster-tbl')">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="GHApp.openAddStudentModal()">+ Add Student</button>
+                        </div>
                     </div>
-                    <div class="table-responsive"><table class="edu-table" id="gh-roster-tbl"><thead><tr><th>Student</th><th>Attendance</th><th>Internal Avg</th><th>ML Predicted</th><th>AI Risk</th><th>Actions</th></tr></thead><tbody>
+                    <div class="table-responsive"><table class="edu-table" id="gh-roster-tbl"><thead><tr><th>Student ID</th><th>Student Name</th><th>Department</th><th>Semester</th><th>Section</th><th>Attendance</th><th>Performance</th><th>AI Risk</th><th>Actions</th></tr></thead><tbody>
                         ${stus.map(s => `<tr>
-                            <td><b>${esc(s.name)}</b><div style="font-size:0.76rem;color:var(--muted-text);">${esc(s.code)} &bull; ${esc(s.class)}</div></td>
+                            <td><b>${esc(s.code)}</b>${s.roll_number ? `<div style="font-size:0.72rem;color:var(--muted-text);">Roll: ${esc(s.roll_number)}</div>` : ""}</td>
+                            <td><b>${esc(s.name)}</b><div style="font-size:0.74rem;color:var(--muted-text);">${esc(s.email)}</div></td>
+                            <td>${esc(s.dept_code || "CSE")}</td>
+                            <td>${esc(s.sem || "Semester 5")}</td>
+                            <td><span class="role-badge badge-faculty" style="margin:0;">${esc(s.class)}</span></td>
                             <td><b style="color:${s.att_pct >= 75 ? "var(--success-green)" : "var(--danger-red)"};">${s.att_pct}%</b></td>
-                            <td><b>${s.avg_internal}%</b></td>
-                            <td><span style="font-weight:800;color:var(--primary-purple);">${s.pred}%</span><div style="font-size:0.72rem;color:var(--muted-text);">${esc(s.cat)}</div></td>
+                            <td><b>${s.avg_internal}%</b><div style="font-size:0.72rem;color:var(--primary-purple);font-weight:700;">Pred: ${s.pred}%</div></td>
                             <td><span class="status-badge status-${s.risk.toLowerCase()}">${s.risk.toUpperCase()}</span></td>
-                            <td><button type="button" class="btn btn-secondary btn-sm" onclick="GHApp.viewStudentModal(${s.id})">👁 View</button></td>
+                            <td><div style="display:flex;gap:4px;flex-wrap:nowrap;">
+                                <button type="button" class="btn btn-secondary btn-sm" style="padding:0.28rem 0.5rem;" onclick="GHApp.viewStudentModal(${s.id})">View</button>
+                                <button type="button" class="btn btn-secondary btn-sm" style="padding:0.28rem 0.5rem;" onclick="GHApp.openEditStudentModal(${s.id})">Edit</button>
+                                <button type="button" class="btn btn-secondary btn-sm" style="padding:0.28rem 0.5rem;color:var(--danger-red)!important;" onclick="GHApp.deleteStudent(${s.id})">Del</button>
+                            </div></td>
                         </tr>`).join("")}
                     </tbody></table></div>
                 </div>
@@ -824,7 +837,11 @@
             if (!s) return;
             $("gh-modal-body").innerHTML = `
                 <h3 style="margin-bottom:0.3rem;">${esc(s.name)} (${esc(s.code)})</h3>
-                <p style="color:var(--muted-text);font-size:0.86rem;margin-bottom:1rem;">${esc(s.dept)} &bull; ${esc(s.class)}</p>
+                <p style="color:var(--muted-text);font-size:0.86rem;margin-bottom:0.9rem;">${esc(s.dept)} &bull; ${esc(s.class)}${s.roll_number ? ` &bull; Roll: ${esc(s.roll_number)}` : ""}</p>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:0.9rem;font-size:0.83rem;">
+                    <div style="background:var(--bg-page);border:1px solid var(--border-color);border-radius:10px;padding:0.75rem;"><b>Student:</b> ${esc(s.email)}<br><b>Phone:</b> ${esc(s.phone || "Not provided")}<br><b>Year:</b> ${esc(s.academic_year || "2026-2027")}</div>
+                    <div style="background:var(--bg-page);border:1px solid var(--border-color);border-radius:10px;padding:0.75rem;"><b>Parent:</b> ${esc(s.parent_name || "Not linked")}<br><b>Email:</b> ${esc(s.parent_email || "—")}<br><b>Phone:</b> ${esc(s.parent_phone || "—")}</div>
+                </div>
                 <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem;margin-bottom:1rem;">
                     <div class="kpi-card"><div class="kpi-label">ATTENDANCE</div><div class="kpi-value" style="font-size:1.4rem;">${s.att_pct}%</div></div>
                     <div class="kpi-card"><div class="kpi-label">INTERNAL AVG</div><div class="kpi-value" style="font-size:1.4rem;">${s.avg_internal}%</div></div>
@@ -834,6 +851,78 @@
                 <b style="font-size:0.86rem;color:var(--primary-purple);">Recommendations:</b>
                 <ul style="margin:4px 0 0 1.2rem;font-size:0.84rem;line-height:1.5;">${s.recs.map(r => `<li>${esc(r)}</li>`).join("")}</ul>`;
             $("gh-modal").classList.add("open");
+        },
+        _studentFormHtml(s) {
+            const d = s || { name:"", code:"", email:"", phone:"", dept_code:"CSE", academic_year:"2026-2027", sem:"Semester 5", class:"Class CSE-3A", roll_number:"", parent_name:"", parent_email:"", parent_phone:"" };
+            const isEdit = !!s;
+            return `
+                <h3 style="margin-bottom:0.3rem;">${isEdit ? "Edit Student Information" : "Add New Student"}</h3>
+                <p style="font-size:0.82rem;color:var(--muted-text);margin-bottom:1rem;">${isEdit ? "Changes update locally on GitHub Pages; full DB persistence runs on localhost." : "Adds student to Faculty and Admin views (full DB persistence runs on localhost)."}</p>
+                <form onsubmit="GHApp.saveStudent(event, ${isEdit ? s.id : "null"})">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                        <div class="form-group" style="margin-bottom:0.5rem;"><label class="form-label">Student Name *</label><input id="gh-sf-name" class="form-control" value="${esc(d.name)}" required></div>
+                        <div class="form-group" style="margin-bottom:0.5rem;"><label class="form-label">Student ID *</label><input id="gh-sf-code" class="form-control" value="${esc(d.code)}" required></div>
+                        <div class="form-group" style="margin-bottom:0.5rem;"><label class="form-label">Email *</label><input id="gh-sf-email" type="email" class="form-control" value="${esc(d.email)}" required></div>
+                        <div class="form-group" style="margin-bottom:0.5rem;"><label class="form-label">Phone Number</label><input id="gh-sf-phone" class="form-control" value="${esc(d.phone || "")}"></div>
+                        <div class="form-group" style="margin-bottom:0.5rem;"><label class="form-label">Department *</label><select id="gh-sf-dept" class="form-control"><option ${d.dept_code==="CSE"?"selected":""}>CSE</option><option ${d.dept_code==="ECE"?"selected":""}>ECE</option><option ${d.dept_code==="MECH"?"selected":""}>MECH</option></select></div>
+                        <div class="form-group" style="margin-bottom:0.5rem;"><label class="form-label">Academic Year *</label><input id="gh-sf-year" class="form-control" value="${esc(d.academic_year || "2026-2027")}" required></div>
+                        <div class="form-group" style="margin-bottom:0.5rem;"><label class="form-label">Semester *</label><select id="gh-sf-sem" class="form-control"><option ${d.sem==="Semester 5"?"selected":""}>Semester 5</option><option ${d.sem==="Semester 6"?"selected":""}>Semester 6</option></select></div>
+                        <div class="form-group" style="margin-bottom:0.5rem;"><label class="form-label">Section *</label><input id="gh-sf-class" class="form-control" value="${esc(d.class)}" required></div>
+                        <div class="form-group" style="margin-bottom:0.5rem;grid-column:span 2;"><label class="form-label">Roll Number</label><input id="gh-sf-roll" class="form-control" value="${esc(d.roll_number || "")}"></div>
+                        <div class="form-group" style="margin-bottom:0.5rem;"><label class="form-label">Parent Name</label><input id="gh-sf-pname" class="form-control" value="${esc(d.parent_name || "")}"></div>
+                        <div class="form-group" style="margin-bottom:0.5rem;"><label class="form-label">Parent Phone</label><input id="gh-sf-pphone" class="form-control" value="${esc(d.parent_phone || "")}"></div>
+                        <div class="form-group" style="margin-bottom:0.5rem;grid-column:span 2;"><label class="form-label">Parent Email</label><input id="gh-sf-pemail" type="email" class="form-control" value="${esc(d.parent_email || "")}"></div>
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:0.8rem;">
+                        <button type="button" class="btn btn-secondary" onclick="document.getElementById('gh-modal').classList.remove('open')">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save</button>
+                    </div>
+                </form>`;
+        },
+        openAddStudentModal() {
+            $("gh-modal-body").innerHTML = this._studentFormHtml(null);
+            $("gh-modal").classList.add("open");
+        },
+        openEditStudentModal(id) {
+            const s = SNAP.students.find(x => x.id === id);
+            if (!s) return;
+            $("gh-modal-body").innerHTML = this._studentFormHtml(s);
+            $("gh-modal").classList.add("open");
+        },
+        saveStudent(e, editId) {
+            e.preventDefault();
+            const code = $("gh-sf-code").value.trim().toUpperCase();
+            const email = $("gh-sf-email").value.trim().toLowerCase();
+            const dup = SNAP.students.find(x => x.id !== editId && (x.code.toUpperCase() === code || x.email.toLowerCase() === email));
+            if (dup) { flash("Duplicate Student ID or Email detected.", "danger"); return; }
+            const deptCode = $("gh-sf-dept").value;
+            const payload = {
+                name: $("gh-sf-name").value.trim(), code, email,
+                phone: $("gh-sf-phone").value.trim(), dept_code: deptCode,
+                dept: deptCode === "CSE" ? "Computer Science & Engineering" : (deptCode === "ECE" ? "Electronics & Communication Engineering" : "Mechanical Engineering"),
+                academic_year: $("gh-sf-year").value.trim(), sem: $("gh-sf-sem").value,
+                class: $("gh-sf-class").value.trim(), roll_number: $("gh-sf-roll").value.trim(),
+                parent_name: $("gh-sf-pname").value.trim(), parent_email: $("gh-sf-pemail").value.trim(), parent_phone: $("gh-sf-pphone").value.trim()
+            };
+            if (editId) {
+                Object.assign(SNAP.students.find(x => x.id === editId), payload);
+                flash(`Updated '${payload.name}' (${code}).`, "success");
+            } else {
+                const nextId = Math.max(0, ...SNAP.students.map(x => x.id)) + 1;
+                SNAP.students.push(Object.assign({ id: nextId, att_pct: 0, att_sessions: 0, tot_sessions: 0, avg_internal: 0, practical: 0, asg_pct: 0, asg_done: 0, asg_tot: 0, pred: 70.0, pred_low: 65.0, pred_high: 75.0, cat: "First Class", risk: "Low", indicator: "Data Pending", subjects: [], trend_labels: [], trend_scores: [], insights: [], factors: [], recs: ["Log initial marks and attendance to generate full AI insights."], risk_probs: {}, weak_areas: "Awaiting initial academic records", marks: [], activities: [], feedback: [], assignments: [], hist: [] }, payload));
+                SNAP.admin.counts.students = SNAP.students.length;
+                flash(`Added student '${payload.name}' (${code}).`, "success");
+            }
+            $("gh-modal").classList.remove("open");
+            render();
+        },
+        deleteStudent(id) {
+            const s = SNAP.students.find(x => x.id === id);
+            if (!s || !confirm(`Delete student ${s.name} (${s.code})?`)) return;
+            SNAP.students = SNAP.students.filter(x => x.id !== id);
+            SNAP.admin.counts.students = SNAP.students.length;
+            flash(`Removed student '${s.name}'.`, "info");
+            render();
         },
         markRead(id, ev) {
             if (ev) ev.stopPropagation();

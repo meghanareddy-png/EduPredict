@@ -131,16 +131,86 @@ document.addEventListener("DOMContentLoaded", function () {
             this.classList.add("active");
         });
     });
+
+    // 4. Sortable Table Headers (click column header to sort asc/desc)
+    document.querySelectorAll(".sortable-table th[data-sort-col]").forEach(th => {
+        th.style.cursor = "pointer";
+        th.title = "Click to sort";
+        th.addEventListener("click", function () {
+            const table = th.closest("table");
+            const tbody = table.querySelector("tbody");
+            const colIdx = parseInt(th.getAttribute("data-sort-col"), 10);
+            const sortType = th.getAttribute("data-sort-type") || "text";
+            const currentDir = th.getAttribute("data-sort-dir") === "asc" ? "desc" : "asc";
+
+            table.querySelectorAll("th[data-sort-col]").forEach(h => {
+                h.removeAttribute("data-sort-dir");
+                const ind = h.querySelector(".sort-indicator");
+                if (ind) ind.textContent = "↕";
+            });
+            th.setAttribute("data-sort-dir", currentDir);
+            const myInd = th.querySelector(".sort-indicator");
+            if (myInd) myInd.textContent = currentDir === "asc" ? "↑" : "↓";
+
+            const rows = Array.from(tbody.querySelectorAll("tr")).filter(r => r.querySelectorAll("td").length > 1);
+            rows.sort((a, b) => {
+                const aText = (a.children[colIdx].getAttribute("data-sort-val") || a.children[colIdx].innerText).trim();
+                const bText = (b.children[colIdx].getAttribute("data-sort-val") || b.children[colIdx].innerText).trim();
+                if (sortType === "num") {
+                    const aNum = parseFloat(aText) || 0;
+                    const bNum = parseFloat(bText) || 0;
+                    return currentDir === "asc" ? aNum - bNum : bNum - aNum;
+                }
+                return currentDir === "asc" ? aText.localeCompare(bText) : bText.localeCompare(aText);
+            });
+            rows.forEach(r => tbody.appendChild(r));
+        });
+    });
 });
 
-// Faculty helper to load real Student Profile Modal via backend route
-window.openStudentProfile = function (studentId) {
+// Faculty / Admin helper to load real Student Profile Modal via backend route
+window.openStudentProfile = function (studentId, basePrefix) {
     const body = document.getElementById("studentProfileBody");
     if (!body) return;
+    const prefix = basePrefix || "/faculty";
+    const url = prefix === "/admin"
+        ? "/admin/students/" + studentId + "/profile?modal=1"
+        : "/faculty/student-profile/" + studentId + "?modal=1";
     body.innerHTML = "<div style='padding:2rem;text-align:center;color:var(--muted-text);'>Loading academic profile...</div>";
     openModal("studentProfileModal");
-    fetch("/faculty/student-profile/" + studentId)
+    fetch(url)
         .then(res => res.text())
         .then(html => { body.innerHTML = html; })
         .catch(() => { body.innerHTML = "<div style='padding:1.5rem;color:var(--danger-red);'>Failed to load student profile.</div>"; });
+};
+
+// Faculty helper to load student details into Edit Student modal
+window.openEditStudentModal = function (studentId) {
+    fetch("/faculty/students/" + studentId + "/json")
+        .then(res => res.json())
+        .then(data => {
+            if (!data.success) {
+                alert(data.error || "Unable to load student details.");
+                return;
+            }
+            const s = data.student;
+            const form = document.getElementById("editStudentForm");
+            if (!form) return;
+            form.action = "/faculty/students/" + s.id + "/edit";
+            const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ""; };
+            setVal("edit-full-name", s.full_name);
+            setVal("edit-student-id", s.student_id);
+            setVal("edit-email", s.email);
+            setVal("edit-phone", s.phone);
+            setVal("edit-department-id", s.department_id);
+            setVal("edit-semester-id", s.semester_id);
+            setVal("edit-academic-year", s.academic_year || "2026-2027");
+            setVal("edit-class-grade", s.class_grade);
+            setVal("edit-roll-number", s.roll_number);
+            setVal("edit-parent-name", s.parent_name);
+            setVal("edit-parent-email", s.parent_email);
+            setVal("edit-parent-phone", s.parent_phone);
+            openModal("editStudentModal");
+        })
+        .catch(() => alert("Network error while loading student information."));
 };

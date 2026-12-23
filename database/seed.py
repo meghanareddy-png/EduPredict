@@ -16,25 +16,37 @@ from models import (
 def ensure_schema_migrations():
     """Safely adds additive columns to existing tables without dropping any user data."""
     inspector = inspect(db.engine)
-    if "notifications" not in inspector.get_table_names():
-        return
-    existing_cols = {c["name"] for c in inspector.get_columns("notifications")}
-    additions = [
-        ("student_id", "INTEGER"),
-        ("recipient_role", "VARCHAR(20)"),
-        ("risk_level", "VARCHAR(20)"),
-        ("event_key", "VARCHAR(180)"),
-        ("reasons", "TEXT"),
-        ("recommendations", "TEXT"),
-        ("is_risk_alert", "BOOLEAN DEFAULT 0"),
-    ]
-    for col_name, col_type in additions:
-        if col_name not in existing_cols:
-            try:
-                db.session.execute(text(f"ALTER TABLE notifications ADD COLUMN {col_name} {col_type}"))
-                db.session.commit()
-            except Exception:
-                db.session.rollback()
+    table_names = set(inspector.get_table_names())
+
+    migrations = {
+        "notifications": [
+            ("student_id", "INTEGER"),
+            ("recipient_role", "VARCHAR(20)"),
+            ("risk_level", "VARCHAR(20)"),
+            ("event_key", "VARCHAR(180)"),
+            ("reasons", "TEXT"),
+            ("recommendations", "TEXT"),
+            ("is_risk_alert", "BOOLEAN DEFAULT 0"),
+        ],
+        "students": [
+            ("phone", "VARCHAR(30)"),
+            ("academic_year", "VARCHAR(20) DEFAULT '2026-2027'"),
+            ("roll_number", "VARCHAR(40)"),
+            ("added_by_faculty_id", "INTEGER"),
+        ],
+    }
+
+    for tbl, cols in migrations.items():
+        if tbl not in table_names:
+            continue
+        existing_cols = {c["name"] for c in inspector.get_columns(tbl)}
+        for col_name, col_type in cols:
+            if col_name not in existing_cols:
+                try:
+                    db.session.execute(text(f"ALTER TABLE {tbl} ADD COLUMN {col_name} {col_type}"))
+                    db.session.commit()
+                except Exception:
+                    db.session.rollback()
 
 def seed_database(app):
     """Initializes tables and seeds initial data within the Flask app context."""
