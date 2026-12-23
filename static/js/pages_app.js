@@ -88,8 +88,11 @@
         activeTab = tab;
         const progress = $("hub-progress");
         if (progress) { progress.classList.remove("done"); progress.classList.add("loading"); }
-        if (["student", "faculty", "parent", "admin"].includes(tab)) {
+        if (["student", "faculty", "parent"].includes(tab)) {
             activeRole = tab;
+        } else if (tab === "admin") {
+            tab = "login";
+            activeRole = null;
         } else if (tab === "home" || tab === "login" || tab === "register") {
             if (tab === "login") activeRole = null;
         }
@@ -233,8 +236,7 @@
                 </div>
                 <div class="auth-demo-bar">
                     <span style="font-size:0.78rem;font-weight:700;color:var(--primary-purple);text-transform:uppercase;letter-spacing:0.5px;">⚡ Fast Test Drive (1-Click Instant Login):</span>
-                    <div class="demo-pills-row" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
-                        <button type="button" class="btn btn-sm btn-secondary" style="font-size:0.78rem;flex-direction:column;gap:1px;padding:0.5rem;" onclick="GHApp.switchTab('admin')"><span>⚙️ Admin</span><small style="color:var(--muted-text);font-weight:600;">Srinivas Reddy</small></button>
+                    <div class="demo-pills-row" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;">
                         <button type="button" class="btn btn-sm btn-secondary" style="font-size:0.78rem;flex-direction:column;gap:1px;padding:0.5rem;" onclick="GHApp.switchTab('student')"><span>📚 Student</span><small style="color:var(--muted-text);font-weight:600;">Sai Teja</small></button>
                         <button type="button" class="btn btn-sm btn-primary" style="font-size:0.78rem;flex-direction:column;gap:1px;padding:0.5rem;" onclick="GHApp.switchTab('faculty')"><span>🎓 Faculty</span><small style="color:rgba(255,255,255,0.88);font-weight:600;">Vidya Devi</small></button>
                         <button type="button" class="btn btn-sm btn-secondary" style="font-size:0.78rem;flex-direction:column;gap:1px;padding:0.5rem;" onclick="GHApp.switchTab('parent')"><span>👨‍👩‍👧 Parent</span><small style="color:var(--muted-text);font-weight:600;">Venkatesh</small></button>
@@ -756,7 +758,6 @@
         else if (activeTab === "student") html = renderStudent();
         else if (activeTab === "faculty") html = renderFaculty();
         else if (activeTab === "parent") html = renderParent();
-        else if (activeTab === "admin") html = renderAdmin();
         else if (activeTab === "notifications") html = renderNotificationsCenter();
         vp.innerHTML = html;
         renderChartsForTab();
@@ -769,8 +770,7 @@
         handleLogin(e) {
             e.preventDefault();
             const id = ($("gh-login-id").value || "").trim().toLowerCase();
-            if (id.includes("admin") || id.includes("srinivas")) switchTab("admin");
-            else if (id.includes("faculty") || id.includes("vidya") || id.includes("sharma")) switchTab("faculty");
+            if (id.includes("faculty") || id.includes("vidya") || id.includes("sharma")) switchTab("faculty");
             else if (id.includes("parent") || id.includes("venkatesh") || id.includes("patel")) switchTab("parent");
             else switchTab("student");
             flash("Signed in to EduPredict demo session.", "success");

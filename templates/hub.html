@@ -93,8 +93,7 @@
             login: "{{ url_for('auth.login', switch='1') }}",
             student: "{{ url_for('auth.demo_login', role='student') }}",
             faculty: "{{ url_for('auth.demo_login', role='faculty') }}",
-            parent: "{{ url_for('auth.demo_login', role='parent') }}",
-            admin: "{{ url_for('auth.demo_login', role='admin') }}"
+            parent: "{{ url_for('auth.demo_login', role='parent') }}"
         };
 
         const frame = document.getElementById("hub-frame");
@@ -154,8 +153,6 @@
                     setActiveTab("faculty");
                 } else if (path.startsWith("/parent")) {
                     setActiveTab("parent");
-                } else if (path.startsWith("/admin")) {
-                    setActiveTab("admin");
                 }
             } catch (e) {
                 // Ignore cross-origin errors

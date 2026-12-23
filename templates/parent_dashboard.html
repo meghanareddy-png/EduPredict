@@ -68,7 +68,6 @@
                         <a href="{{ url_for('auth.demo_login', role='student') }}" class="role-pill">📚 Student</a>
                         <a href="{{ url_for('auth.demo_login', role='faculty') }}" class="role-pill">🎓 Faculty</a>
                         <a href="{{ url_for('parent.dashboard') }}" class="role-pill active">👨‍👩‍👧 Parent</a>
-                        <a href="{{ url_for('auth.demo_login', role='admin') }}" class="role-pill">⚙️ Admin</a>
                     </div>
                     <a href="{{ url_for('parent.download_report', student_id=active_child.id) }}" class="btn btn-primary btn-sm">📥 Monthly Report (PDF)</a>
                 </div>
